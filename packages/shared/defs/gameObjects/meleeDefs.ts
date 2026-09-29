@@ -439,6 +439,8 @@ const BaseDefs: Record<string, MeleeDef> = {
             idlePose: "machete",
             attackAnims: ["cutReverse"],
             weight: 0.9,
+            deployAnims: ["machete_deploy"],
+            deployAnimTime: 0.4,
         },
         sound: {
             pickup: "frag_pickup_01",
@@ -548,6 +550,8 @@ const BaseDefs: Record<string, MeleeDef> = {
         anim: {
             idlePose: "meleeTwoHanded",
             attackAnims: ["axeSwing"],
+            deployAnims: ["meleeTwoHanded_deploy"],
+            deployAnimTime: 0.45,
         },
         sound: {
             pickup: "heavy_pickup_01",
@@ -604,6 +608,8 @@ const BaseDefs: Record<string, MeleeDef> = {
             idlePose: "meleeTwoHanded",
             attackAnims: ["axeSwing"],
             weight: 1.3,
+            deployAnims: ["meleeTwoHanded_deploy"],
+            deployAnimTime: 0.45,
         },
         sound: {
             pickup: "heavy_pickup_01",
@@ -661,6 +667,8 @@ const BaseDefs: Record<string, MeleeDef> = {
             idlePose: "meleeKatana",
             attackAnims: ["katanaSwing"],
             weight: 0.6,
+            deployAnims: ["katana_unsheathe_01", "katana_unsheathe_02"],
+            deployAnimTime: 0.75,
         },
         sound: {
             pickup: "frag_pickup_01",
@@ -1187,14 +1195,16 @@ const BaseDefs: Record<string, MeleeDef> = {
             },
             rad: 1.75,
             damageTimes: [0.1],
-            cooldownTime: 0.225,
+            cooldownTime: 0.25,
         },
         speed: {
             equip: 1,
         },
         anim: {
             idlePose: "cutlass",
-            attackAnims: ["cut", "cutReverse"],
+            attackAnims: ["cutlassCut", "cutlassCutReverse"],
+            deployAnims: ["cutlass_unsheathe"],
+            deployAnimTime: 0.75,
         },
         sound: {
             pickup: "frag_pickup_01",
@@ -1222,6 +1232,7 @@ const BaseDefs: Record<string, MeleeDef> = {
                 y: 0.325,
             },
             tint: 0xffffff,
+            leftHandOntop: true,
         },
     },
 };
