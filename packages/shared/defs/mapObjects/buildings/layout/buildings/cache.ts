@@ -309,6 +309,7 @@ export const Cache04 = defineBuilding({
     },
 }, {
     cache_04: {},
+    cache_04tr: { slots: { "stone_08": "stone_08tr" } },
     cache_04x: { slots: { "stone_08": "stone_08x" } },
     cache_04cb: { slots: { "stone_08": "stone_08cb" } },
 });
