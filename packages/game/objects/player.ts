@@ -1771,10 +1771,7 @@ export class Player extends BaseGameObject {
                 if (this.animType === GameConfig.Anim.Cook) {
                     this.weaponManager.throwThrowable();
                 }
-                this.animType = GameConfig.Anim.None;
-                this._animTicker = 0;
-                this.animSeq++;
-                this.setDirty();
+                this.cancelAnim();
             }
         }
 
@@ -2615,8 +2612,7 @@ export class Player extends BaseGameObject {
             this.weaponManager.throwThrowable(true);
         }
 
-        this.animType = GameConfig.Anim.None;
-        this.setDirty();
+        this.cancelAnim();
 
         this.shootStart = false;
         this.shootHold = false;
@@ -2670,8 +2666,7 @@ export class Player extends BaseGameObject {
         if (this.weaponManager.cookingThrowable) {
             this.weaponManager.throwThrowable(true);
         }
-        this.animType = GameConfig.Anim.None;
-        this.animSeq++;
+        this.cancelAnim();
 
         this.healEffect = false;
         this.lastStandEffect = false;
