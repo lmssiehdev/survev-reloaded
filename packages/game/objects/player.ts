@@ -2619,7 +2619,6 @@ export class Player extends BaseGameObject {
         this.shootHold = false;
         this.cancelAction();
 
-        this.weaponManager.throwThrowable();
         this.weaponManager.setCurWeapIndex(GameConfig.WeaponSlot.Melee, true);
 
         if (this.weapons[GameConfig.WeaponSlot.Melee].type === "pan") {
@@ -2691,10 +2690,6 @@ export class Player extends BaseGameObject {
 
         if (this.team) {
             util.removeFrom(this.team.livingPlayers, this);
-        }
-
-        if (this.weaponManager.cookingThrowable) {
-            this.weaponManager.throwThrowable(true);
         }
 
         //
