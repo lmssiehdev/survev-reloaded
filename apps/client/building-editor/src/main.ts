@@ -124,6 +124,22 @@ class Application {
             this.editorDisplay.init();
 
             this.ui = new EditorUi(this.config, this.editorDisplay);
+
+            // Hook for scripted screenshots (scripts/building/shot.ts).
+            const ui = this.ui;
+            const display = this.editorDisplay;
+            const resources = this.resourceManager;
+            Object.assign(window, {
+                buildingEditor: {
+                    show(query: string) {
+                        ui.applyParams(new URLSearchParams(query));
+                        display.snapCamera();
+                        display.snapFades();
+                        display.snapFrames = 4;
+                    },
+                    ready: () => resources.texturesReady(),
+                },
+            });
         }
     }
 

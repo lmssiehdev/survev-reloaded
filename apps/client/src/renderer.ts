@@ -208,12 +208,25 @@ export class Renderer {
         mask.scale.set(s, -s);
     }
 
+    private layerFadeTargets() {
+        return {
+            layer: this.layer > 0 ? 1.0 : 0.0,
+            ground: this.layer == 1 && this.underground ? 1.0 : 0.0,
+        };
+    }
+
+    /** Finish layer fades now instead of easing (scripted screenshots). */
+    snapLayerFade() {
+        const target = this.layerFadeTargets();
+        this.layerAlpha = target.layer;
+        this.groundAlpha = target.ground;
+    }
+
     m_update(dt: number, camera: Camera, map: Map, debugLayerMaskEnabled: boolean) {
         // Adjust layer alpha
-        const alphaTarget = this.layer > 0 ? 1.0 : 0.0;
-        this.layerAlpha += step(this.layerAlpha, alphaTarget, dt * 12.0);
-        const groundTarget = this.layer == 1 && this.underground ? 1.0 : 0.0;
-        this.groundAlpha += step(this.groundAlpha, groundTarget, dt * 12.0);
+        const target = this.layerFadeTargets();
+        this.layerAlpha += step(this.layerAlpha, target.layer, dt * 12.0);
+        this.groundAlpha += step(this.groundAlpha, target.ground, dt * 12.0);
 
         this.layers[0].alpha = 1.0;
         this.layers[1].alpha = this.layerAlpha;

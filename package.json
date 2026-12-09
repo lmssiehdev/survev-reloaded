@@ -31,7 +31,8 @@
     "db:studio": "bun run --filter @survev/api db:studio",
     "db:wipe": "bun run --filter @survev/api db:wipe",
     "lint": "bun lint --no-script --fix && dprint fmt",
-    "lint:ci": "bun lint --no-script && dprint check"
+    "lint:ci": "bun lint --no-script && dprint check",
+    "building": "bun scripts/building/cli.ts"
   },
   "engines": {
     "bun": ">=1.4.5-canary.1"
@@ -41,6 +42,8 @@
   "devDependencies": {
     "@types/bun": "^1.4.3",
     "dprint": "^0.55.2",
+    "playwright-core": "1.57.0",
+    "sharp": "0.35.4",
     "typescript": "^6.0.3"
   },
   "dependencies": {

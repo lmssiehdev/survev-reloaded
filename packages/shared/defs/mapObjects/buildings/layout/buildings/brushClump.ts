@@ -1,0 +1,102 @@
+import { defineBuilding, pick } from "../layout.ts";
+
+export const BrushClump01 = defineBuilding({
+    map: { display: true },
+    mapShapes: [],
+    groundPatches: [],
+    rooms: [],
+    zoom: { outMargin: null },
+    bounds: [[-17, -17, 17, 17]],
+    walls: [],
+    objs: [
+        { type: pick({ loot_tier_1: 1, loot_tier_2: 1, loot_tier_surviv: 1 }), pos: [-2, -2] },
+        { type: pick({ stone_01: 3, barrel_01: 3, "": 1 }), pos: [2, 2] },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [-13, 0], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [-6, 0], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [0, 0], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [7, 2], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [12, 0], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [0, -10], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [3, -5], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [-3, 5], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [-6, 10], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [-4, -6], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [5, -13], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [5, 5], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [10, 9], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [10, -9], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [-10, -9], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [-8, 13], scale: 1.75 },
+    ],
+    art: {
+        floor: [],
+        ceiling: [],
+    },
+}, {
+    brush_clump_01: {},
+});
+
+export const BrushClump02 = defineBuilding({
+    map: { display: true },
+    mapShapes: [],
+    groundPatches: [],
+    rooms: [],
+    zoom: { outMargin: null },
+    bounds: [[-17, -17, 17, 17]],
+    walls: [],
+    objs: [
+        { type: pick({ loot_tier_1: 1, loot_tier_2: 1, loot_tier_surviv: 1 }), pos: [2, 2] },
+        { type: pick({ stone_01: 3, barrel_01: 3, "": 1 }), pos: [-2, -2] },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [-12, 4], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [-6, 0], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [0, 0], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [7, -12], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [12, 2], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [1, -11], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [3, -4], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [-3, 4], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [3, 11], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [11, 12], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [5, 5], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [9, 8], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [10, -9], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [-8, 13], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [-7, 9], scale: 1.75 },
+    ],
+    art: {
+        floor: [],
+        ceiling: [],
+    },
+}, {
+    brush_clump_02: {},
+});
+
+export const BrushClump03 = defineBuilding({
+    map: { display: true },
+    mapShapes: [],
+    groundPatches: [],
+    rooms: [],
+    zoom: { outMargin: null },
+    bounds: [[-17, -17, 17, 17]],
+    walls: [],
+    objs: [
+        { type: pick({ loot_tier_1: 1, loot_tier_2: 1, loot_tier_surviv: 1 }), pos: [2, 2] },
+        { type: pick({ stone_01: 3, barrel_01: 3, "": 1 }), pos: [-2, -2] },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [-12, 4], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [-6, 0], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [0, 0], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [7, -11.5], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [1, -13.5], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [3, -4], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [-3, 4], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [10, -9], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [-3, 13], scale: 1.75 },
+        { type: pick({ brush_01sv: 5, brush_02sv: 5, "": 1 }), pos: [-7, 9], scale: 1.75 },
+    ],
+    art: {
+        floor: [],
+        ceiling: [],
+    },
+}, {
+    brush_clump_03: {},
+});

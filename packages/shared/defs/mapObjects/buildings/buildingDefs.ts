@@ -2,10 +2,6 @@ import type { FactionTeam } from "../../../gameConfig.ts";
 import type { AABB, Collider } from "../../../utils/coldet.ts";
 import type { Vec2 } from "../../../utils/v2.ts";
 import type { SurfaceData, SurfaceType, TerrainSpawnDef } from "../../mapObjectsTyping.ts";
-import { BaseBuildingDefs } from "./baseBuildingDefs.ts";
-import { BunkerDefs } from "./bunkerDefs.ts";
-import { CacheDefs } from "./cacheDefs.ts";
-import { ModeBuildingDefs } from "./modeBuildingDefs.ts";
 
 export interface BuildingDef {
     type: "building";
@@ -137,9 +133,5 @@ export interface FloorImage {
     mirrorX?: boolean;
 }
 
-export const BuildingDefs = {
-    ...BaseBuildingDefs,
-    ...ModeBuildingDefs,
-    ...BunkerDefs,
-    ...CacheDefs,
-};
+/** Every building, compiled from the layouts in layout/buildings/. */
+export { BuildingDefs } from "./layout/buildings/index.ts";
