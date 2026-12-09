@@ -1,5 +1,5 @@
 import { HTTPRateLimit } from "@survev/config/utils/rateLimit.ts";
-import { getLogger } from "@survev/logger/node.ts";
+import { getLogger } from "@survev/logger/index.ts";
 import { MapDefs } from "@survev/shared/defs/mapDefs.ts";
 import { MapId } from "@survev/shared/gameConfig.ts";
 import { ALL_MAPS, type LeaderboardRequest } from "@survev/shared/types/stats.ts";

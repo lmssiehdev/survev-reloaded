@@ -3,9 +3,9 @@ import {
     getLogger,
     installCrashHandlers,
     logProcessStart,
-    setupServerLogging,
+    setupLogging,
     startProcessStats,
-} from "@survev/logger/node.ts";
+} from "@survev/logger/index.ts";
 import { lt } from "drizzle-orm";
 import pkgJson from "../../../package.json" with { type: "json" };
 import { settings } from "./admin/settings.ts";
@@ -17,7 +17,7 @@ import { teamMenu } from "./game/teamMenu/teamMenu.ts";
 import { cleanupOldPlayerIps } from "./moderation/bans.ts";
 
 // nothing imported above logs while it loads, so logging can be set up here
-await setupServerLogging(loggingOptions("api"));
+await setupLogging(loggingOptions("api"));
 installCrashHandlers();
 logProcessStart({ version: pkgJson.version });
 startProcessStats(() => ({ teamMenuSockets: teamMenu.socketCount }), sharedEnv.PROCESS_STATS_MS);

@@ -1,12 +1,12 @@
 import { loggingOptions } from "@survev/config/env.ts";
-import { flushLogs, installCrashHandlers, logProcessStart, setupServerLogging } from "@survev/logger/node.ts";
+import { flushLogs, installCrashHandlers, logProcessStart, setupLogging } from "@survev/logger/index.ts";
 import { Client, Events, GatewayIntentBits, type InteractionReplyOptions, MessageFlags } from "discord.js";
 import { sendNoPermissionMessage } from "./commands/helpers.ts";
 import { commandHandlers } from "./commands/index.ts";
 import { env } from "./env.ts";
 import { botLogger, type Command, hasBotPermission } from "./utils.ts";
 
-await setupServerLogging(loggingOptions("bot"));
+await setupLogging(loggingOptions("bot"));
 installCrashHandlers();
 logProcessStart();
 

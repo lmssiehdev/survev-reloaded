@@ -1,6 +1,6 @@
 import { GameHandle, GamePool } from "@survev/game/gamePool.ts";
 import type { ProcessMsg } from "@survev/game/ipcTypes.ts";
-import { getLogger } from "@survev/logger/node.ts";
+import { getLogger } from "@survev/logger/index.ts";
 import { type ChildProcess, fork } from "node:child_process";
 import { env } from "../env.ts";
 

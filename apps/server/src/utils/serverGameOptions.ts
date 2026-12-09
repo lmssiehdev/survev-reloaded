@@ -1,6 +1,6 @@
 import { sharedEnv } from "@survev/config/env.ts";
 import { defaultGameOptions, type GameMode, type GameOptions } from "@survev/game/gameOptions.ts";
-import { getLogger } from "@survev/logger/node.ts";
+import { getLogger } from "@survev/logger/index.ts";
 import { env } from "../env.ts";
 
 /** game options for a game hosted by this server, read from the environment */

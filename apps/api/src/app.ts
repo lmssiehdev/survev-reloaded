@@ -1,5 +1,5 @@
 import { HTTPRateLimit } from "@survev/config/utils/rateLimit.ts";
-import { getLogger, withContext } from "@survev/logger/node.ts";
+import { getLogger, withContext } from "@survev/logger/index.ts";
 import { Elysia, NotFound, ParseError, status, ValidationError } from "elysia";
 import { autoHead } from "elysia/auto-head";
 import { AdminPrivateRoutes } from "./admin/privateRoutes.ts";

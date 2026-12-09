@@ -1,4 +1,4 @@
-import { getLogger } from "@survev/logger/node.ts";
+import { getLogger } from "@survev/logger/index.ts";
 import { GameConfig } from "@survev/shared/gameConfig.ts";
 import {
     type LeaderboardRequest,

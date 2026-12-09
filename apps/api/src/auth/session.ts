@@ -1,4 +1,4 @@
-import { getLogger } from "@survev/logger/node.ts";
+import { getLogger } from "@survev/logger/index.ts";
 import { Elysia, type HTTPHeaders } from "elysia";
 import { Unauthorized } from "../lib/errors.ts";
 import { noteRequest } from "../lib/requestLog.ts";

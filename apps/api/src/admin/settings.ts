@@ -1,4 +1,4 @@
-import { getLogger } from "@survev/logger/node.ts";
+import { getLogger } from "@survev/logger/index.ts";
 import type { MapDefKey } from "@survev/shared/defs/mapDefs.ts";
 import { defaultPlayModes, type PlayMode } from "@survev/shared/gameConfig.ts";
 import { Result } from "better-result";

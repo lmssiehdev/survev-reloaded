@@ -1,4 +1,4 @@
-import { getLogger } from "@survev/logger/node.ts";
+import { getLogger } from "@survev/logger/index.ts";
 import { TeamMode } from "@survev/shared/gameConfig.ts";
 import { type ClientRoomData, type ClientToServerTeamMsg, zTeamClientMsg } from "@survev/shared/types/team.ts";
 import { settings } from "../../admin/settings.ts";
