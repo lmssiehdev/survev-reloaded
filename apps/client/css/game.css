@@ -3169,6 +3169,20 @@ span.ui-stats-header-value {
 /* *
  * editor
  */
+/* the editor's panel: components/DevMenu.tsx */
+.dev-menu-host {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+}
+
+@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
+    .dev-menu-host {
+        top: 6px;
+        right: 6px;
+    }
+}
+
 .ui-editor-header {
     position: absolute;
     top: 0;

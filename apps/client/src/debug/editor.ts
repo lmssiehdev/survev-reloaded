@@ -5,16 +5,10 @@ import { math } from "@survev/shared/utils/math.ts";
 import type { ConfigManager, debugToolsConfig } from "../config.ts";
 import { helpers } from "../helpers.ts";
 import { type InputHandler, Key } from "../input.ts";
+import type { PickerOption } from "../ui/components/DevControls.tsx";
 import { controller } from "../ui/controller.ts";
 
 export type DebugTools = typeof debugToolsConfig;
-
-/** an entry of the dev menu's loot and role pickers */
-export interface EditorOption {
-    value: string;
-    label: string;
-    icon: string;
-}
 
 function lootIcon(type: string) {
     const def = GameObjectDefs.typeToDef(type);
@@ -22,7 +16,7 @@ function lootIcon(type: string) {
 }
 
 /** everything with a loot sprite can be spawned */
-export const editorLoot: EditorOption[] = GameObjectDefs.getAllTypes()
+export const editorLoot: PickerOption[] = GameObjectDefs.getAllTypes()
     .filter((type) => "lootImg" in GameObjectDefs.typeToDef(type))
     .map((type) => {
         const def = GameObjectDefs.typeToDef(type);
@@ -32,7 +26,7 @@ export const editorLoot: EditorOption[] = GameObjectDefs.getAllTypes()
 const lootTypes = new Set(editorLoot.map((loot) => loot.value));
 
 /** the kill leader is picked by the server */
-export const editorRoles: EditorOption[] = [
+export const editorRoles: PickerOption[] = [
     { value: "", label: "None", icon: "" },
     ...Object.entries(RoleDefs)
         .filter(([type]) => type !== "kill_leader")

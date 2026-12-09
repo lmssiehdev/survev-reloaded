@@ -10,6 +10,7 @@ import { ResourceManager } from "../../src/resources.ts";
 import { Localization } from "../../src/ui/localization.ts";
 import { EditorDisplay } from "./editorDisplay.ts";
 import { EditorUi } from "./editorUi.ts";
+import { mountPanels } from "./panels.tsx";
 
 // we dont really need sounds
 // and loading them slows down page loading a lot
@@ -121,6 +122,7 @@ class Application {
             this.editorDisplay.init();
 
             this.ui = new EditorUi(this.config, this.editorDisplay);
+            mountPanels(this.ui, document.getElementById("panels")!);
         }
     }
 
