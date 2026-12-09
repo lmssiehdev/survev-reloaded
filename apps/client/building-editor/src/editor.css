@@ -48,3 +48,7 @@ html, body, canvas {
 .tp-sldv_k::before {
     background-color: var(--in-bg) !important;
 }
+
+.editor-no-ui #editor-ui, .editor-no-ui #screenshot-ui {
+    display: none;
+}

@@ -8,7 +8,7 @@ import type { ObstacleDef } from "./obstacleDefs.ts";
 // Walls, Doors, and other building-only obstacles
 //
 
-function wallImg(img: string, tint = 0xffffff, alpha = 1, zIdx = 10) {
+export function wallImg(img: string, tint = 0xffffff, alpha = 1, zIdx = 10) {
     return {
         sprite: img,
         scale: 0.5,
@@ -112,7 +112,7 @@ function createLabDoor(overrides: DeepPartial<ObstacleDef>): ObstacleDef {
     return util.mergeDeep(baseDef, overrides);
 }
 
-function createWall(params: DeepPartial<ObstacleDef> & { extents: Vec2 }): ObstacleDef {
+export function createWall(params: DeepPartial<ObstacleDef> & { extents: Vec2 }): ObstacleDef {
     const baseDef: ObstacleDef = {
         type: "obstacle",
         scale: { createMin: 1, createMax: 1, destroy: 1 },
@@ -142,7 +142,7 @@ function createWall(params: DeepPartial<ObstacleDef> & { extents: Vec2 }): Obsta
     return util.mergeDeep<ObstacleDef>(baseDef, MaterialDefs[material!], params);
 }
 
-function createLowWall(overrides: DeepPartial<ObstacleDef>): ObstacleDef {
+export function createLowWall(overrides: DeepPartial<ObstacleDef>): ObstacleDef {
     const baseDef: ObstacleDef = {
         type: "obstacle",
         scale: { createMin: 1, createMax: 1, destroy: 1 },
@@ -672,48 +672,6 @@ export const BuildingObjectDefs: Record<string, ObstacleDef> = {
         height: 0.5,
         map: { display: true, color: 0x59544d, scale: 1 },
     }),
-    hut_wall_int_4: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 2),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-04.img", 0x465000),
-    }),
-    hut_wall_int_5: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 2.5),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-05.img", 0x465000),
-    }),
-    hut_wall_int_6: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 3),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-06.img", 0x465000),
-    }),
-    hut_wall_int_7: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 3.5),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-07.img", 0x465000),
-    }),
-    hut_wall_int_10: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 5),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-10.img", 0x465000),
-    }),
-    hut_wall_int_12: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 6),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-12.img", 0x465000),
-    }),
-    hut_wall_int_14: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 7),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-14.img", 0x465000),
-    }),
     hut_window_open_01: createLowWall({ img: { tint: 0x753402 } }),
     warehouse_wall_side: createWall({
         material: "metal",
@@ -743,10 +701,6 @@ export const BuildingObjectDefs: Record<string, ObstacleDef> = {
         material: "metal",
         extents: v2.create(4, 0.5),
     }),
-    workshop_wall_mid_1: createWall({
-        material: "metal",
-        extents: v2.create(7.25, 0.5),
-    }),
     workshop_wall_mid_2: createWall({
         material: "metal",
         extents: v2.create(8, 0.5),
@@ -758,10 +712,6 @@ export const BuildingObjectDefs: Record<string, ObstacleDef> = {
     workshop_wall_bot: createWall({
         material: "brick",
         extents: v2.create(8.75, 0.5),
-    }),
-    workshop_wall_room_1: createWall({
-        material: "brick",
-        extents: v2.create(4.25, 0.5),
     }),
     workshop_wall_room_2: createWall({
         material: "brick",
@@ -778,12 +728,6 @@ export const BuildingObjectDefs: Record<string, ObstacleDef> = {
     workshop_wall_left: createWall({
         material: "brick",
         extents: v2.create(15.5, 0.5),
-    }),
-    cobalt_wall_int_4: createWall({
-        material: "cobalt",
-        extents: v2.create(0.6, 2),
-        img: wallImg("map-wall-04-cobalt.img", 0xffffff),
-        explosion: "explosion_cobalt",
     }),
     archway_column_1: createWall({
         material: "wood",
@@ -816,36 +760,6 @@ export const BuildingObjectDefs: Record<string, ObstacleDef> = {
         height: 10,
         img: wallImg("map-wall-shack-bot.img"),
     }),
-    shack_wall_ext_2: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 1),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-02.img", 0xbf995f),
-    }),
-    shack_wall_ext_5: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 2.5),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-05.img", 0xbf995f),
-    }),
-    shack_wall_ext_9: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 4.5),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-09.img", 0xbf995f),
-    }),
-    shack_wall_ext_10: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 5),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-10.img", 0xbf995f),
-    }),
-    shack_wall_ext_14: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 7),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-14.img", 0xbf995f),
-    }),
     outhouse_wall_top: createWall({
         material: "wood",
         extents: v2.create(3.2, 0.35),
@@ -872,235 +786,6 @@ export const BuildingObjectDefs: Record<string, ObstacleDef> = {
         explodeParticle: "outhousePlank",
         health: 100,
         img: wallImg("map-wall-outhouse-bot.img"),
-    }),
-    brick_wall_ext_1: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 0.5),
-    }),
-    brick_wall_ext_2: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 1),
-    }),
-    brick_wall_ext_3: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 1.5),
-    }),
-    brick_wall_ext_4: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 2),
-    }),
-    brick_wall_ext_5: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 2.5),
-    }),
-    brick_wall_ext_6: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 3),
-    }),
-    brick_wall_ext_7: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 3.5),
-    }),
-    brick_wall_ext_8: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 4),
-    }),
-    brick_wall_ext_9: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 4.5),
-    }),
-    brick_wall_ext_10: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 5),
-    }),
-    brick_wall_ext_11: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 5.5),
-    }),
-    brick_wall_ext_12: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 6),
-    }),
-    brick_wall_ext_12_5: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 6.25),
-    }),
-    brick_wall_ext_13: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 6.5),
-    }),
-    brick_wall_ext_14: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 7),
-    }),
-    brick_wall_ext_15: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 7.5),
-    }),
-    brick_wall_ext_16: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 8),
-    }),
-    brick_wall_ext_17: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 8.5),
-    }),
-    brick_wall_ext_18: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 9),
-    }),
-    brick_wall_ext_19: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 9.5),
-    }),
-    brick_wall_ext_20: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 10),
-    }),
-    brick_wall_ext_21: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 10.5),
-    }),
-    brick_wall_ext_23: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 11.5),
-    }),
-    brick_wall_ext_33: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 16.5),
-    }),
-    brick_wall_ext_41: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 20.5),
-    }),
-    brick_wall_ext_short_7: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 3.5),
-        height: 0.5,
-    }),
-    brick_wall_ext_thicker_4: createWall({
-        material: "brick",
-        extents: v2.create(1.5, 2),
-    }),
-    brick_wall_ext_thicker_5: createWall({
-        material: "brick",
-        extents: v2.create(1.5, 2.5),
-    }),
-    brick_wall_ext_thicker_6: createWall({
-        material: "brick",
-        extents: v2.create(1.5, 3),
-    }),
-    brick_wall_ext_thicker_7: createWall({
-        material: "brick",
-        extents: v2.create(1.5, 3.5),
-    }),
-    brick_wall_ext_thicker_8: createWall({
-        material: "brick",
-        extents: v2.create(1.5, 4),
-    }),
-    brick_wall_ext_thicker_9: createWall({
-        material: "brick",
-        extents: v2.create(1.5, 4.5),
-    }),
-    brick_wall_ext_thicker_15: createWall({
-        material: "brick",
-        extents: v2.create(1.5, 7.5),
-    }),
-    brick_wall_ext_thicker_16: createWall({
-        material: "brick",
-        extents: v2.create(1.5, 8),
-    }),
-    brick_wall_ext_thicker_24: createWall({
-        material: "brick",
-        extents: v2.create(1.5, 12),
-    }),
-    concrete_wall_ext_thin_6: createWall({
-        material: "concrete",
-        extents: v2.create(0.375, 3),
-    }),
-    concrete_wall_ext_1_5: createWall({
-        material: "concrete",
-        extents: v2.create(0.5, 0.75),
-    }),
-    concrete_wall_ext_2: createWall({
-        material: "concrete",
-        extents: v2.create(0.5, 1),
-    }),
-    concrete_wall_ext_3: createWall({
-        material: "concrete",
-        extents: v2.create(0.5, 1.5),
-    }),
-    concrete_wall_ext_4: createWall({
-        material: "concrete",
-        extents: v2.create(0.5, 2),
-    }),
-    concrete_wall_ext_5: createWall({
-        material: "concrete",
-        extents: v2.create(0.5, 2.5),
-    }),
-    concrete_wall_ext_6: createWall({
-        material: "concrete",
-        extents: v2.create(0.5, 3),
-    }),
-    concrete_wall_ext_7: createWall({
-        material: "concrete",
-        extents: v2.create(0.5, 3.5),
-    }),
-    concrete_wall_ext_8: createWall({
-        material: "concrete",
-        extents: v2.create(0.5, 4),
-    }),
-    concrete_wall_ext_9: createWall({
-        material: "concrete",
-        extents: v2.create(0.5, 4.5),
-    }),
-    concrete_wall_ext_9_5: createWall({
-        material: "concrete",
-        extents: v2.create(0.5, 4.75),
-    }),
-    concrete_wall_ext_10_5: createWall({
-        material: "concrete",
-        extents: v2.create(0.5, 5.25),
-    }),
-    concrete_wall_ext_11: createWall({
-        material: "concrete",
-        extents: v2.create(0.5, 5.5),
-    }),
-    concrete_wall_ext_11_5: createWall({
-        material: "concrete",
-        extents: v2.create(0.5, 5.75),
-    }),
-    concrete_wall_ext_13: createWall({
-        material: "concrete",
-        extents: v2.create(0.5, 6.5),
-    }),
-    concrete_wall_ext_14: createWall({
-        material: "concrete",
-        extents: v2.create(0.5, 7),
-    }),
-    concrete_wall_ext_15: createWall({
-        material: "concrete",
-        extents: v2.create(0.5, 7.5),
-    }),
-    concrete_wall_ext_16: createWall({
-        material: "concrete",
-        extents: v2.create(0.5, 8),
-    }),
-    concrete_wall_ext_17: createWall({
-        material: "concrete",
-        extents: v2.create(0.5, 8.5),
-    }),
-    concrete_wall_ext_23: createWall({
-        material: "concrete",
-        extents: v2.create(0.5, 11.5),
-    }),
-    concrete_wall_ext_24: createWall({
-        material: "concrete",
-        extents: v2.create(0.5, 12),
-    }),
-    concrete_wall_ext_25: createWall({
-        material: "concrete",
-        extents: v2.create(0.5, 12.5),
     }),
     concrete_wall_column_2x8: createWall({
         material: "concrete",
@@ -1130,339 +815,17 @@ export const BuildingObjectDefs: Record<string, ObstacleDef> = {
         material: "concrete",
         extents: v2.create(4, 1.5),
     }),
-    concrete_wall_ext_thick_11: createWall({
-        material: "concrete",
-        extents: v2.create(1, 5.5),
-    }),
-    concrete_wall_ext_thicker_4: createWall({
-        material: "concrete",
-        extents: v2.create(1.5, 2),
-    }),
-    concrete_wall_ext_thicker_5: createWall({
-        material: "concrete",
-        extents: v2.create(1.5, 2.5),
-    }),
-    concrete_wall_ext_thicker_6: createWall({
-        material: "concrete",
-        extents: v2.create(1.5, 3),
-    }),
-    concrete_wall_ext_thicker_8: createWall({
-        material: "concrete",
-        extents: v2.create(1.5, 4),
-    }),
-    concrete_wall_ext_thicker_9: createWall({
-        material: "concrete",
-        extents: v2.create(1.5, 4.5),
-    }),
-    concrete_wall_ext_thicker_10: createWall({
-        material: "concrete",
-        extents: v2.create(1.5, 5),
-    }),
-    concrete_wall_ext_thicker_11: createWall({
-        material: "concrete",
-        extents: v2.create(1.5, 5.5),
-    }),
-    concrete_wall_ext_thicker_12: createWall({
-        material: "concrete",
-        extents: v2.create(1.5, 6),
-    }),
-    concrete_wall_ext_thicker_13: createWall({
-        material: "concrete",
-        extents: v2.create(1.5, 6.5),
-    }),
-    concrete_wall_ext_thicker_14: createWall({
-        material: "concrete",
-        extents: v2.create(1.5, 7),
-    }),
-    concrete_wall_ext_thicker_15: createWall({
-        material: "concrete",
-        extents: v2.create(1.5, 7.5),
-    }),
-    concrete_wall_ext_thicker_17: createWall({
-        material: "concrete",
-        extents: v2.create(1.5, 8.5),
-    }),
-    concrete_wall_ext_thicker_19: createWall({
-        material: "concrete",
-        extents: v2.create(1.5, 9.5),
-    }),
-    concrete_wall_ext_thicker_21: createWall({
-        material: "concrete",
-        extents: v2.create(1.5, 10.5),
-    }),
-    concrete_wall_ext_thicker_22: createWall({
-        material: "concrete",
-        extents: v2.create(1.5, 11),
-    }),
-    concrete_wall_ext_thicker_27: createWall({
-        material: "concrete",
-        extents: v2.create(1.5, 13.5),
-    }),
-    concrete_wall_ext_thicker_30: createWall({
-        material: "concrete",
-        extents: v2.create(1.5, 15),
-    }),
-    concrete_wall_ext_thicker_31: createWall({
-        material: "concrete",
-        extents: v2.create(1.5, 15.5),
-    }),
-    concrete_wall_ext_thicker_42: createWall({
-        material: "concrete",
-        extents: v2.create(1.5, 21),
-    }),
-    concrete_wall_ext_thicker_54: createWall({
-        material: "concrete",
-        extents: v2.create(1.5, 27),
-    }),
     metal_wall_ext_2x2: createWall({
         material: "metal",
         extents: v2.create(1, 1),
-    }),
-    metal_wall_ext_2: createWall({
-        material: "metal",
-        extents: v2.create(0.5, 1),
-    }),
-    metal_wall_ext_3: createWall({
-        material: "metal",
-        extents: v2.create(0.5, 1.5),
-    }),
-    metal_wall_ext_4: createWall({
-        material: "metal",
-        extents: v2.create(0.5, 2),
-    }),
-    metal_wall_ext_5: createWall({
-        material: "metal",
-        extents: v2.create(0.5, 2.5),
-    }),
-    metal_wall_ext_6: createWall({
-        material: "metal",
-        extents: v2.create(0.5, 3),
-    }),
-    metal_wall_ext_7: createWall({
-        material: "metal",
-        extents: v2.create(0.5, 3.5),
-    }),
-    metal_wall_ext_8: createWall({
-        material: "metal",
-        extents: v2.create(0.5, 4),
-    }),
-    metal_wall_ext_9: createWall({
-        material: "metal",
-        extents: v2.create(0.5, 4.5),
-    }),
-    metal_wall_ext_10: createWall({
-        material: "metal",
-        extents: v2.create(0.5, 5),
-    }),
-    metal_wall_ext_12: createWall({
-        material: "metal",
-        extents: v2.create(0.5, 6),
-    }),
-    metal_wall_ext_12_5: createWall({
-        material: "metal",
-        extents: v2.create(0.5, 6.25),
-    }),
-    metal_wall_ext_13: createWall({
-        material: "metal",
-        extents: v2.create(0.5, 6.5),
     }),
     metal_wall_1x15: createWall({
         material: "metal",
         extents: v2.create(0.5, 7.5),
     }),
-    metal_wall_ext_16: createWall({
-        material: "metal",
-        extents: v2.create(0.5, 8),
-    }),
-    metal_wall_ext_18: createWall({
-        material: "metal",
-        extents: v2.create(0.5, 9),
-    }),
-    metal_wall_ext_23: createWall({
-        material: "metal",
-        extents: v2.create(0.5, 11.5),
-    }),
-    metal_wall_ext_43: createWall({
-        material: "metal",
-        extents: v2.create(0.5, 21.5),
-    }),
-    metal_wall_ext_short_6: createWall({
-        material: "metal",
-        extents: v2.create(0.5, 3),
-        height: 0.5,
-    }),
-    metal_wall_ext_short_7: createWall({
-        material: "metal",
-        extents: v2.create(0.5, 3.5),
-        height: 0.5,
-    }),
-    metal_wall_ext_thick_5: createWall({
-        material: "metal",
-        extents: v2.create(1, 2.5),
-    }),
     metal_wall_2x5_5: createWall({
         material: "metal",
         extents: v2.create(1, 2.75),
-    }),
-    metal_wall_ext_thick_6: createWall({
-        material: "metal",
-        extents: v2.create(1, 3),
-    }),
-    metal_wall_ext_thick_8: createWall({
-        material: "metal",
-        extents: v2.create(1, 4),
-    }),
-    metal_wall_ext_thick_12: createWall({
-        material: "metal",
-        extents: v2.create(1, 6),
-    }),
-    metal_wall_ext_thick_16: createWall({
-        material: "metal",
-        extents: v2.create(1, 8),
-    }),
-    metal_wall_ext_thick_20: createWall({
-        material: "metal",
-        extents: v2.create(1, 10),
-    }),
-    metal_wall_ext_thicker_4: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 2),
-    }),
-    metal_wall_ext_thick_23: createWall({
-        material: "metal",
-        extents: v2.create(1, 11.5),
-    }),
-    metal_wall_ext_thick_28: createWall({
-        material: "metal",
-        extents: v2.create(1, 14),
-    }),
-    metal_wall_ext_thicker_1_5: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 0.75),
-    }),
-    metal_wall_ext_thicker_5: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 2.5),
-    }),
-    metal_wall_ext_thicker_6: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 3),
-    }),
-    metal_wall_ext_thicker_7: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 3.5),
-    }),
-    metal_wall_ext_thicker_8: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 4),
-    }),
-    metal_wall_ext_thicker_9: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 4.5),
-    }),
-    metal_wall_ext_thicker_10: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 5),
-    }),
-    metal_wall_ext_thicker_11: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 5.5),
-    }),
-    metal_wall_ext_thicker_12: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 6),
-    }),
-    metal_wall_ext_thicker_13: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 6.5),
-    }),
-    metal_wall_ext_thicker_14: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 7),
-    }),
-    metal_wall_ext_thicker_15: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 7.5),
-    }),
-    metal_wall_ext_thicker_16: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 8),
-    }),
-    metal_wall_ext_thicker_17: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 8.5),
-    }),
-    metal_wall_ext_thicker_18: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 9),
-    }),
-    metal_wall_ext_thicker_19: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 9.5),
-    }),
-    metal_wall_ext_thicker_20: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 10),
-    }),
-    metal_wall_ext_thicker_21: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 10.5),
-    }),
-    metal_wall_ext_thicker_22: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 11),
-    }),
-    metal_wall_ext_thicker_23: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 11.5),
-    }),
-    metal_wall_ext_thicker_24: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 12),
-    }),
-    metal_wall_ext_thicker_25: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 12.5),
-    }),
-    metal_wall_ext_thicker_26: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 13),
-    }),
-    metal_wall_ext_thicker_27: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 13.5),
-    }),
-    metal_wall_ext_thicker_28: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 14),
-    }),
-    metal_wall_ext_thicker_29: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 14.5),
-    }),
-    metal_wall_ext_thicker_30: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 15),
-    }),
-    metal_wall_ext_thicker_32: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 16),
-    }),
-    metal_wall_ext_thicker_34: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 17),
-    }),
-    metal_wall_ext_thicker_35: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 17.5),
-    }),
-    metal_wall_ext_thicker_42: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 21),
-    }),
-    metal_wall_ext_thicker_48: createWall({
-        material: "metal",
-        extents: v2.create(1.5, 24),
     }),
     metal_wall_ext_thicker_49: createWall({
         material: "metal",
@@ -1496,35 +859,11 @@ export const BuildingObjectDefs: Record<string, ObstacleDef> = {
         material: "metal",
         extents: v2.create(3, 4),
     }),
-    glass_wall_9: createWall({
-        material: "glass",
-        extents: v2.create(0.5, 4.5),
-        health: 100,
-        img: wallImg("map-wall-glass-9.img"),
-    }),
-    glass_wall_10: createWall({
-        material: "glass",
-        extents: v2.create(0.5, 5),
-        health: 50,
-        img: wallImg("map-wall-glass-10.img"),
-    }),
-    glass_wall_12: createWall({
-        material: "glass",
-        extents: v2.create(0.5, 6),
-        health: 50,
-        img: wallImg("map-wall-glass-12.img"),
-    }),
     glass_wall_12_2: createWall({
         material: "glass",
         extents: v2.create(1, 6),
         health: 5e3,
         img: wallImg("map-wall-glass-12-2.img"),
-    }),
-    glass_wall_13: createWall({
-        material: "glass",
-        extents: v2.create(0.5, 6.5),
-        health: 75,
-        img: wallImg("map-wall-glass-13.img"),
     }),
     glass_wall_1x19: createWall({
         material: "glass",
@@ -1538,165 +877,11 @@ export const BuildingObjectDefs: Record<string, ObstacleDef> = {
         health: 150,
         img: wallImg("map-wall-glass-1x23.img"),
     }),
-    barn_wall_int_2: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 1),
-        hitParticle: "ltgreenChip",
-        img: wallImg("map-wall-02-rounded.img", 0x6d7645),
-    }),
-    barn_wall_int_2_5: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 1.25),
-        hitParticle: "ltgreenChip",
-        img: wallImg("map-wall-02-5-rounded.img", 0x6d7645),
-    }),
-    barn_wall_int_4: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 2),
-        hitParticle: "ltgreenChip",
-        img: wallImg("map-wall-04-rounded.img", 0x6d7645),
-    }),
-    barn_wall_int_5: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 2.5),
-        hitParticle: "ltgreenChip",
-        img: wallImg("map-wall-05-rounded.img", 0x6d7645),
-    }),
-    barn_wall_int_6: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 3),
-        hitParticle: "ltgreenChip",
-        img: wallImg("map-wall-06-rounded.img", 0x6d7645),
-    }),
-    barn_wall_int_7: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 3.5),
-        hitParticle: "ltgreenChip",
-        img: wallImg("map-wall-07-rounded.img", 0x6d7645),
-    }),
-    barn_wall_int_8: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 4),
-        hitParticle: "ltgreenChip",
-        img: wallImg("map-wall-08-rounded.img", 0x6d7645),
-    }),
-    barn_wall_int_11: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 5.5),
-        hitParticle: "ltgreenChip",
-        img: wallImg("map-wall-11-rounded.img", 0x6d7645),
-    }),
-    barn_wall_int_13: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 6.5),
-        hitParticle: "ltgreenChip",
-        img: wallImg("map-wall-13-rounded.img", 0x6d7645),
-    }),
     barn_column_1: createWall({
         material: "concrete",
         extents: v2.create(1, 1),
         hitParticle: "ltgreenChip",
         img: wallImg("map-column-01.img", 0x2a2d1c),
-    }),
-    bank_wall_int_3: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 1.5),
-        img: wallImg("map-wall-03-rounded.img", 0x79563e),
-    }),
-    bank_wall_int_4: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 2),
-        img: wallImg("map-wall-04-rounded.img", 0x79563e),
-    }),
-    bank_wall_int_5: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 2.5),
-        img: wallImg("map-wall-05-rounded.img", 0x79563e),
-    }),
-    bank_wall_int_8: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 4),
-        img: wallImg("map-wall-08-rounded.img", 0x79563e),
-    }),
-    reserve_perm_wall_ext_1: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 0.5),
-        hitParticle: "blackChip",
-    }),
-    reserve_perm_wall_ext_2: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 1),
-        hitParticle: "blackChip",
-    }),
-    reserve_perm_wall_ext_4: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 2),
-        hitParticle: "blackChip",
-    }),
-    reserve_perm_wall_ext_6: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 3),
-        hitParticle: "blackChip",
-    }),
-    reserve_perm_wall_ext_7: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 3.5),
-        hitParticle: "blackChip",
-    }),
-    reserve_perm_wall_ext_8: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 4),
-        hitParticle: "blackChip",
-    }),
-    reserve_perm_wall_ext_10: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 5),
-        hitParticle: "blackChip",
-    }),
-    reserve_perm_wall_ext_11: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 5.5),
-        hitParticle: "blackChip",
-    }),
-    reserve_perm_wall_ext_12: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 6),
-        hitParticle: "blackChip",
-    }),
-    reserve_perm_wall_ext_14: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 7),
-        hitParticle: "blackChip",
-    }),
-    reserve_perm_wall_ext_18: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 9),
-        hitParticle: "blackChip",
-    }),
-    reserve_perm_wall_ext_20: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 10),
-        hitParticle: "blackChip",
-    }),
-    reserve_perm_wall_ext_22: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 11),
-        hitParticle: "blackChip",
-    }),
-    reserve_perm_wall_ext_23: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 11.5),
-        hitParticle: "blackChip",
-    }),
-    reserve_perm_wall_ext_25: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 12.5),
-        hitParticle: "blackChip",
-    }),
-    reserve_perm_wall_ext_38: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 19),
-        hitParticle: "blackChip",
     }),
     reserve_perm_wall_ext_2x11: createWall({
         material: "woodPerm",
@@ -1717,61 +902,6 @@ export const BuildingObjectDefs: Record<string, ObstacleDef> = {
         material: "woodPerm",
         extents: v2.create(1.5, 6.5),
         hitParticle: "blackChip",
-    }),
-    reserve_wall_int_3: createWall({
-        material: "wood",
-        health: 100,
-        extents: v2.create(0.5, 1.5),
-        img: wallImg("map-wall-03-rounded.img", 0x4f240d),
-    }),
-    reserve_wall_int_4: createWall({
-        material: "wood",
-        health: 100,
-        extents: v2.create(0.5, 2),
-        img: wallImg("map-wall-04-rounded.img", 0x4f240d),
-    }),
-    reserve_wall_int_5: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 2.5),
-        img: wallImg("map-wall-05-rounded.img", 0x4f240d),
-    }),
-    reserve_wall_int_6: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 3),
-        img: wallImg("map-wall-06-rounded.img", 0x4f240d),
-    }),
-    reserve_wall_int_8: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 4),
-        img: wallImg("map-wall-08-rounded.img", 0x4f240d),
-    }),
-    reserve_wall_int_9: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 4.5),
-        img: wallImg("map-wall-09-rounded.img", 0x4f240d),
-    }),
-    reserve_wall_int_10: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 5),
-        img: wallImg("map-wall-10-rounded.img", 0x4f240d),
-    }),
-    reserve_wall_int_12: createWall({
-        material: "wood",
-        health: 125,
-        extents: v2.create(0.5, 6),
-        img: wallImg("map-wall-12-rounded.img", 0x4f240d),
-    }),
-    reserve_wall_int_13: createWall({
-        material: "wood",
-        health: 200,
-        extents: v2.create(0.5, 6.5),
-        img: wallImg("map-wall-13-rounded.img", 0x4f240d),
-    }),
-    reserve_wall_int_16: createWall({
-        material: "wood",
-        health: 200,
-        extents: v2.create(0.5, 8),
-        img: wallImg("map-wall-16-rounded.img", 0x4f240d),
     }),
     reserve_bar_small: createLowWall({
         collision: collider.createAabbExtents(v2.create(0, 0), v2.create(1.5, 4)),
@@ -1803,160 +933,11 @@ export const BuildingObjectDefs: Record<string, ObstacleDef> = {
             zIdx: 10,
         },
     }),
-    police_wall_int_2: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 1),
-        img: wallImg("map-wall-02-rounded.img", 0x1b1f27),
-    }),
-    police_wall_int_3: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 1.5),
-        img: wallImg("map-wall-03-rounded.img", 0x1b1f27),
-    }),
-    police_wall_int_4: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 2),
-        img: wallImg("map-wall-04-rounded.img", 0x1b1f27),
-    }),
-    police_wall_int_6: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 3),
-        img: wallImg("map-wall-06-rounded.img", 0x1b1f27),
-    }),
-    police_wall_int_7: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 3.5),
-        img: wallImg("map-wall-07-rounded.img", 0x1b1f27),
-    }),
-    police_wall_int_8: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 4),
-        img: wallImg("map-wall-08-rounded.img", 0x1b1f27),
-    }),
-    police_wall_int_10: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 5),
-        img: wallImg("map-wall-10-rounded.img", 0x1b1f27),
-    }),
-    house_wall_int_4: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 2),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-04-rounded.img", 0xa18168),
-    }),
-    house_wall_int_5: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 2.5),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-05-rounded.img", 0xa18168),
-    }),
-    house_wall_int_8: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 4),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-08-rounded.img", 0xa18168),
-    }),
-    house_wall_int_9: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 4.5),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-09-rounded.img", 0xa18168),
-    }),
-    house_wall_int_11: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 5.5),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-11-rounded.img", 0xa18168),
-    }),
-    house_wall_int_14: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 7),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-14-rounded.img", 0xa18168),
-    }),
     house_column_1: createWall({
         material: "concrete",
         extents: v2.create(1, 1),
         hitParticle: "tanChip",
         img: wallImg("map-column-01.img", 0x554232),
-    }),
-    cabin_wall_int_5: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 2.5),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-05-rounded.img", 0xa18168),
-    }),
-    cabin_wall_int_10: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 5),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-10-rounded.img", 0xa18168),
-    }),
-    cabin_wall_int_13: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 6.5),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-13-rounded.img", 0xa18168),
-    }),
-    mansion_wall_int_1: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 0.5),
-        hitParticle: "ltgreenChip",
-        img: wallImg("map-wall-01-rounded.img", 0xffdf95),
-    }),
-    mansion_wall_int_5: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 2.5),
-        hitParticle: "ltgreenChip",
-        img: wallImg("map-wall-05-rounded.img", 0xffdf95),
-    }),
-    mansion_wall_int_6: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 3),
-        hitParticle: "ltgreenChip",
-        img: wallImg("map-wall-06-rounded.img", 0xffdf95),
-    }),
-    mansion_wall_int_7: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 3.5),
-        hitParticle: "ltgreenChip",
-        img: wallImg("map-wall-07-rounded.img", 0xffdf95),
-    }),
-    mansion_wall_int_8: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 4),
-        hitParticle: "ltgreenChip",
-        img: wallImg("map-wall-08-rounded.img", 0xffdf95),
-    }),
-    mansion_wall_int_9: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 4.5),
-        hitParticle: "ltgreenChip",
-        img: wallImg("map-wall-09-rounded.img", 0xffdf95),
-    }),
-    mansion_wall_int_10: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 5),
-        hitParticle: "ltgreenChip",
-        img: wallImg("map-wall-10-rounded.img", 0xffdf95),
-    }),
-    mansion_wall_int_11: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 5.5),
-        hitParticle: "ltgreenChip",
-        img: wallImg("map-wall-11-rounded.img", 0xffdf95),
-    }),
-    mansion_wall_int_12: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 6),
-        hitParticle: "ltgreenChip",
-        img: wallImg("map-wall-12-rounded.img", 0xffdf95),
-    }),
-    mansion_wall_int_13: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 6.5),
-        hitParticle: "ltgreenChip",
-        img: wallImg("map-wall-13-rounded.img", 0xffdf95),
     }),
     mansion_column_1: createWall({
         material: "concrete",
@@ -2010,11 +991,6 @@ export const BuildingObjectDefs: Record<string, ObstacleDef> = {
             zIdx: 10,
         },
     }),
-    stone_wall_int_4: createWall({
-        material: "stone",
-        extents: v2.create(0.6, 2),
-        img: wallImg("map-wall-04-stone.img", 0xffffff),
-    }),
     metal_wall_column_4x8: createWall({
         material: "metal",
         extents: v2.create(2, 4),
@@ -2022,124 +998,6 @@ export const BuildingObjectDefs: Record<string, ObstacleDef> = {
     metal_wall_column_5x12: createWall({
         material: "metal",
         extents: v2.create(2.5, 6),
-    }),
-    wood_perm_wall_ext_5: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 2.5),
-        hitParticle: "blackChip",
-    }),
-    wood_perm_wall_ext_6: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 3),
-        hitParticle: "blackChip",
-    }),
-    wood_perm_wall_ext_7: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 3.5),
-        hitParticle: "blackChip",
-    }),
-    wood_perm_wall_ext_14: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 7),
-        hitParticle: "blackChip",
-    }),
-    wood_perm_wall_ext_17: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 8.5),
-        hitParticle: "blackChip",
-    }),
-    wood_perm_wall_ext_35: createWall({
-        material: "woodPerm",
-        extents: v2.create(0.5, 17.5),
-        hitParticle: "blackChip",
-    }),
-    wood_perm_wall_ext_thicker_6: createWall({
-        material: "woodPerm",
-        extents: v2.create(1.5, 3),
-        hitParticle: "blackChip",
-    }),
-    wood_perm_wall_ext_thicker_7: createWall({
-        material: "woodPerm",
-        extents: v2.create(1.5, 3.5),
-        hitParticle: "blackChip",
-    }),
-    wood_perm_wall_ext_thicker_8: createWall({
-        material: "woodPerm",
-        extents: v2.create(1.5, 4),
-        hitParticle: "blackChip",
-    }),
-    wood_perm_wall_ext_thicker_10: createWall({
-        material: "woodPerm",
-        extents: v2.create(1.5, 5),
-        hitParticle: "blackChip",
-    }),
-    wood_perm_wall_ext_thicker_12: createWall({
-        material: "woodPerm",
-        extents: v2.create(1.5, 6),
-        hitParticle: "blackChip",
-    }),
-    wood_perm_wall_ext_thicker_13: createWall({
-        material: "woodPerm",
-        extents: v2.create(1.5, 6.5),
-        hitParticle: "blackChip",
-    }),
-    wood_perm_wall_ext_thicker_18: createWall({
-        material: "woodPerm",
-        extents: v2.create(1.5, 9),
-        hitParticle: "blackChip",
-    }),
-    wood_perm_wall_ext_thicker_21: createWall({
-        material: "woodPerm",
-        extents: v2.create(1.5, 10.5),
-        hitParticle: "blackChip",
-    }),
-    teahouse_wall_int_3: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 1.5),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-03.img", 0x540000, 0.95),
-    }),
-    teahouse_wall_int_4: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 2),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-04.img", 0x540000, 0.95),
-    }),
-    teahouse_wall_int_5: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 2.5),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-05.img", 0x540000, 0.95),
-    }),
-    teahouse_wall_int_7: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 3.5),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-07.img", 0x540000, 0.95),
-    }),
-    teahouse_wall_int_12: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 6),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-12.img", 0x540000, 0.95),
-    }),
-    teahouse_wall_int_13: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 6.5),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-13.img", 0x540000, 0.95),
-    }),
-    teahouse_wall_int_14: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 7),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-14.img", 0x540000, 0.95),
-    }),
-    teahouse_wall_int_18: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 9),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-18.img", 0x540000, 0.95),
     }),
     teahouse_window_open_01: createLowWall({
         img: { tint: 0xba692b },
@@ -2176,18 +1034,6 @@ export const BuildingObjectDefs: Record<string, ObstacleDef> = {
         map: { display: true, color: 0x6f1e00, scale: 1 },
         health: 300,
     }),
-    club_wall_int_6: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 3),
-        hitParticle: "tanChip",
-        img: wallImg("map-wall-06-rounded.img", 0xa18168),
-    }),
-    club_wall_int_10: createWall({
-        material: "wood",
-        extents: v2.create(0.5, 5),
-        hitParticle: "redChip",
-        img: wallImg("map-wall-10-rounded.img", 0x6e272c),
-    }),
     club_bar_small: createLowWall({
         collision: collider.createAabbExtents(v2.create(0, 0), v2.create(1.5, 4.5)),
         img: {
@@ -2223,12 +1069,6 @@ export const BuildingObjectDefs: Record<string, ObstacleDef> = {
         extents: v2.create(2, 2),
         hitParticle: "whiteChip",
         img: wallImg("map-bathhouse-column-01.img", 0xcdb579),
-    }),
-    bathhouse_column_2: createWall({
-        material: "concrete",
-        extents: v2.create(1, 1),
-        hitParticle: "whiteChip",
-        img: wallImg("map-bathhouse-column-02.img", 0xcdb579),
     }),
     bridge_lg_under_column: createWall({
         material: "concrete",
@@ -2276,26 +1116,6 @@ export const BuildingObjectDefs: Record<string, ObstacleDef> = {
         material: "concrete",
         extents: v2.create(4.5, 2),
     }),
-    bridge_rail_20: createLowWall({
-        collision: collider.createAabbExtents(v2.create(0, 0), v2.create(0.4, 10)),
-        img: {
-            sprite: "",
-            scale: 0.5,
-            alpha: 1,
-            tint: 0x440000,
-            zIdx: 10,
-        },
-    }),
-    bridge_rail_28: createLowWall({
-        collision: collider.createAabbExtents(v2.create(0, 0), v2.create(0.4, 14)),
-        img: {
-            sprite: "",
-            scale: 0.5,
-            alpha: 1,
-            tint: 0x440000,
-            zIdx: 10,
-        },
-    }),
     brick_wall_ext_3_0_low: createLowWall({
         collision: collider.createAabbExtents(v2.create(0, 0), v2.create(0.5, 1.5)),
         img: {
@@ -2305,10 +1125,6 @@ export const BuildingObjectDefs: Record<string, ObstacleDef> = {
             tint: 0x440000,
             zIdx: 10,
         },
-    }),
-    brick_wall_ext_11_5: createWall({
-        material: "brick",
-        extents: v2.create(0.5, 5.75),
     }),
     container_wall_top: createWall({
         material: "metal",

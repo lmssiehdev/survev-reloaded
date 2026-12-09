@@ -32,6 +32,60 @@ const MAX_ZOOM = 10;
 const ZOOM_STEP = 0.2;
 
 export class EditorUi {
+    /**
+     * Open a building from URL-style params, for scripted screenshots (scripts/building/shot.ts):
+     * `?object=house_red_01&ori=0&zoom=2&ceilings=0&grid=0&collision=1&ui=0&pos=0,-30&layer=1&map=snow`
+     * plus `river=width,x0,y0,x1,y1` for bridges and other river buildings.
+     * `pos` is where the player stands; `ceilings=1` shows roofs wherever it stands;
+     * `layer=1` puts the player (and the view) on the floor below.
+     */
+    applyParams(url: URLSearchParams) {
+        const num = (key: string) => (url.has(key) ? Number(url.get(key)) : undefined);
+        const flag = (key: string) => (url.has(key) ? url.get(key) === "1" : undefined);
+
+        this.params.object = url.get("object") ?? this.params.object;
+        this.params.ori = num("ori") ?? this.params.ori;
+        this.params.zoom = num("zoom") ?? this.params.zoom;
+        this.params.layer = num("layer") ?? this.params.layer;
+        this.params.map = (url.get("map") as typeof this.params.map | null) ?? this.params.map;
+        const ceilings = flag("ceilings");
+        if (ceilings !== undefined) {
+            this.params.hideCeilings = !ceilings;
+            this.display.forceCeilings = ceilings;
+        }
+        this.params.showGrid = flag("grid") ?? this.params.showGrid;
+        const pos = url.get("pos")?.split(",").map(Number);
+        if (pos) this.params.pos = v2.create(pos[0], pos[1]);
+        else if (url.has("object")) this.params.pos = v2.create(0, 0);
+
+        const collision = flag("collision");
+        if (collision !== undefined) {
+            this.rendererParams.enabled = collision;
+            this.rendererParams.obstacles = collision;
+            this.rendererParams.buildings.ceiling = collision;
+            this.rendererParams.buildings.floors = collision;
+            this.rendererParams.buildings.bridge = collision;
+            this.rendererParams.structures.bridge = collision;
+            this.rendererParams.structures.stairs = collision;
+        }
+        // `river=width,x0,y0,x1,y1`: a straight river through those two points (relative to
+        // the object), running edge to edge; `river=0` removes it.
+        if (url.has("river")) {
+            const r = url.get("river")!.split(",").map(Number);
+            this.display.river = r.length === 5
+                ? { width: r[0], from: v2.create(r[1], r[2]), to: v2.create(r[3], r[4]) }
+                : undefined;
+        }
+        this.config.set("buildingEditor", this.params);
+        this.config.set("debugRenderer", this.rendererParams);
+        // The display spawned the previously saved object before the UI existed.
+        if (url.has("object") || url.has("ori") || url.has("map") || url.has("river")) this.display.resetObj();
+        if (url.has("layer") || url.has("pos")) this.display.updatePlayer();
+        if (flag("ui") === false) {
+            document.body.classList.add("editor-no-ui");
+        }
+    }
+
     params: typeof BuildingEditorConfig;
     rendererParams: typeof debugRendererConfig;
 
@@ -46,6 +100,7 @@ export class EditorUi {
     ) {
         this.params = this.config.get("buildingEditor")!;
         this.rendererParams = this.config.get("debugRenderer")!;
+        this.applyParams(new URLSearchParams(location.search));
 
         const container = document.getElementById("editor-ui") as HTMLDivElement;
 
@@ -436,8 +491,10 @@ export class EditorUi {
             zoom += ZOOM_STEP;
         }
 
-        zoom = math.clamp(zoom, MIN_ZOOM, MAX_ZOOM);
+        // Clamp only zoom changed here, by key or wheel: a scripted `?zoom=` may go below
+        // the slider's minimum to fit a whole town.
         if (zoom !== this.params.zoom) {
+            zoom = math.clamp(zoom, MIN_ZOOM, MAX_ZOOM);
             this.params.zoom = zoom;
             this.zoomBind.refresh();
             this.config.set("buildingEditor", this.params);

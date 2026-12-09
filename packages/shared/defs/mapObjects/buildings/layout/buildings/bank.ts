@@ -1,0 +1,258 @@
+import { defineBuilding, pick } from "../layout.ts";
+
+export const Bank01 = defineBuilding({
+    zIdx: 1,
+    map: { display: true },
+    mapShapes: [
+        { rect: [-26.75, -4, -5.25, 18], color: 0x775529 },
+        { rect: [-5.5, -18.25, 17.5, 18.25], color: 0x986d33 },
+        { rect: [17.5, -3.5, 26.5, 11.5], color: 0x775529 },
+    ],
+    teamId: 1,
+    rooms: [
+        { rect: [-5.25, -19.25, 17.25, 17.25], surface: "tile" },
+        { rect: [16.75, -3.25, 26.25, 11.25], surface: "tile" },
+    ],
+    zoom: { outMargin: null },
+    zoomRegions: [
+        { in: [-25.75, -5, -4.25, 17], out: [-9.25, -18.75, 21.25, 21.25] },
+    ],
+    walls: [
+        {
+            family: "brick_wall_ext",
+            from: [-25.5, 17],
+            to: [16.5, 17],
+            doors: [{ from: 12.5, to: 8.5, offset: 0.25 }],
+            windows: [{ at: -1, ori: 1, offset: 0.25 }],
+        },
+        { family: "brick_wall_ext", from: [-25.9, -5.5], to: [-25.9, 17.5] },
+        { family: "brick_wall_ext", from: [-25.5, -5], to: [-5.5, -5] },
+        {
+            family: "brick_wall_ext",
+            from: [-5, -19.5],
+            to: [-5, -4.5],
+            doors: [{ from: -13.5, to: -9.5, offset: -0.25 }],
+        },
+        {
+            family: "brick_wall_ext",
+            from: [-4.5, -19],
+            to: [16.5, -19],
+            windows: [{ at: 1, ori: 1, offset: -0.25 }, { at: 11, ori: 1, offset: -0.25 }],
+        },
+        {
+            family: "brick_wall_ext",
+            from: [17, -19.5],
+            to: [17, -2.5],
+            doors: [{ from: -13.5, to: -9.5, offset: 0.25 }],
+        },
+        { family: "brick_wall_ext", from: [17, 10.5], to: [17, 17.5] },
+        { family: "brick_wall_ext", from: [17.5, -3], to: [26.5, -3] },
+        { family: "brick_wall_ext", from: [26, -3.5], to: [26, 11.5] },
+        { family: "brick_wall_ext", from: [17.5, 11], to: [26.5, 11] },
+        {
+            family: "bank_wall_int",
+            from: [-4.5, -5],
+            to: [5.5, -5],
+            windows: [{ at: 1, type: "bank_window_01", ori: 1, draw: "between" }],
+        },
+        {
+            family: "bank_wall_int",
+            from: [6, -5.5],
+            to: [6, 5.5],
+            windows: [{ at: 0, type: "bank_window_01", ori: 0, draw: "between" }],
+        },
+        {
+            family: "bank_wall_int",
+            from: [6.5, 5],
+            to: [16.5, 5],
+            windows: [{ at: 12, type: "bank_window_01", ori: 1, draw: "between" }],
+        },
+        { family: "bank_wall_int", from: [17, 1.5], to: [17, 6.5] },
+        { family: "bank_wall_int", from: [17.5, 4], to: [25.5, 4] },
+    ],
+    objs: [
+        { type: "vault_01", pos: [-12, 6] },
+        { type: "house_door_01", pos: [17, -2.5] },
+        { type: "house_door_01", pos: [17, 10.5], ori: 2 },
+        { type: "vending_01", pos: [4.5, -16.9], ori: 2 },
+        { type: "stand_01", pos: [7.65, -17], ori: 2 },
+        { type: pick({ toilet_01: 5, toilet_02: 1 }), pos: [23.5, 0.5], ori: 3 },
+        { type: pick({ toilet_01: 5, toilet_02: 1 }), pos: [23.5, 7.5], ori: 3 },
+        { type: "stand_01", pos: [15, 15], ori: 3 },
+        { type: "fire_ext_01", pos: [4.5, 16.15], ori: 3, mounted: true },
+        { type: "bush_02", pos: [-2.5, -16.25], ignoreMapSpawnReplacement: true },
+        { type: "bush_02", pos: [14.5, -16.25], ignoreMapSpawnReplacement: true },
+        { type: "crate_01", pos: [19.75, 13.75], scale: 0.9, inheritOri: false },
+        { type: pick({ loot_tier_1: 1 }), pos: [12, 0] },
+        { type: pick({ loot_tier_1: 1, "": 1 }), pos: [1, 0] },
+        { type: "tree_01", pos: [-16.5, -12.5], scale: 1.1 },
+        { type: "barrel_01", pos: [-7.5, -7.25], scale: 0.85 },
+        { type: "tree_01", pos: [21, -7], scale: 0.55 },
+        { type: "tree_01", pos: [21, -16.25], scale: 0.55 },
+    ],
+    art: {
+        floor: [
+            { sprite: "map-building-bank-floor-01.img", pos: [0, 6.96], scale: 0.5 },
+            { sprite: "map-building-bank-floor-02.img", pos: [9.5, -12.5], scale: 0.5 },
+        ],
+        ceiling: [
+            { sprite: "map-building-bank-ceiling-01.img", pos: [-16, 7], scale: 0.667 },
+            { sprite: "map-building-bank-ceiling-02.img", pos: [6, 0], scale: 0.667 },
+            { sprite: "map-building-bank-ceiling-03.img", pos: [22, 8], scale: 0.667 },
+        ],
+    },
+    ceiling: { vision: { dist: 5.5, width: 2.75, linger: 0.5, fadeRate: 6 } },
+}, {
+    bank_01: {},
+});
+
+export const Vault01 = defineBuilding({
+    zIdx: 2,
+    map: { display: false, color: 0x665a4e, scale: 1 },
+    rooms: [
+        { rect: [-13.5, -10.5, 6.5, 10.5], surface: "container", zoom: false },
+    ],
+    zoom: { outMargin: null },
+    zoomRegions: [
+        { in: [-12.75, -10.5, 5.75, 10.5], out: [-13.5, -10.5, 6.5, 10.5] },
+    ],
+    walls: [
+        { family: "metal_wall_ext_thick", from: [-12.5, -10], to: [-12.5, 10] },
+        { family: "metal_wall_ext_thick", from: [-13.5, -9.5], to: [6.5, -9.5] },
+        { family: "metal_wall_ext_thick", from: [-13.5, 9.5], to: [6.5, 9.5] },
+    ],
+    objs: [
+        { type: "metal_wall_ext_thick_6", pos: [5.5, -6.45] },
+        { type: "metal_wall_ext_thick_6", pos: [5.5, 6.45] },
+        { type: "vault_door_main", pos: [6.5, 3.5], ori: 2 },
+        { type: pick({ deposit_box_01: 3, deposit_box_02: 1 }), pos: [-12.3, 5], ori: 1 },
+        { type: pick({ deposit_box_01: 3, deposit_box_02: 1 }), pos: [-12.3, -5], ori: 1 },
+        { type: pick({ deposit_box_01: 3, deposit_box_02: 1 }), pos: [-8, 9.3] },
+        { type: pick({ deposit_box_01: 3, deposit_box_02: 1 }), pos: [-8, -9.3], ori: 2 },
+        { type: pick({ deposit_box_01: 3, deposit_box_02: 1 }), pos: [1, 9.3] },
+        { type: pick({ deposit_box_01: 3, deposit_box_02: 1 }), pos: [1, -9.3], ori: 2 },
+        { type: "crate_05", pos: [-3.5, 6.5] },
+        { type: "crate_05", pos: [-3.5, -6.5], ori: 2 },
+        { type: pick({ loot_tier_vault_floor: 1 }), pos: [-3.5, 0] },
+    ],
+    art: {
+        floor: [
+            { sprite: "", scale: 0.5 },
+        ],
+        ceiling: [
+            { sprite: "map-building-vault-ceiling.img", scale: 1, tint: 0x5f5f5f },
+        ],
+    },
+    ceiling: { vision: { dist: 7.25, width: 2.75, linger: 0.5, fadeRate: 6 } },
+}, {
+    vault_01: {},
+});
+
+export const Bank01x = defineBuilding({
+    zIdx: 1,
+    map: { display: true },
+    mapShapes: [
+        { rect: [-26.75, -4, -5.25, 18], color: 0x775529 },
+        { rect: [-5.5, -18.25, 17.5, 18.25], color: 0x986d33 },
+        { rect: [17.5, -3.5, 26.5, 11.5], color: 0x775529 },
+    ],
+    rooms: [
+        { rect: [-5.25, -19.25, 17.25, 17.25], surface: "tile" },
+        { rect: [16.75, -3.25, 26.25, 11.25], surface: "tile" },
+    ],
+    zoom: { outMargin: null },
+    zoomRegions: [
+        { in: [-25.75, -5, -4.25, 17], out: [-9.25, -18.75, 21.25, 21.25] },
+    ],
+    walls: [
+        {
+            family: "brick_wall_ext",
+            from: [-25.5, 17],
+            to: [16.5, 17],
+            doors: [{ from: 12.5, to: 8.5, offset: 0.25 }],
+            windows: [{ at: -1, ori: 1, offset: 0.25 }],
+        },
+        { family: "brick_wall_ext", from: [-25.9, -5.5], to: [-25.9, 17.5] },
+        { family: "brick_wall_ext", from: [-25.5, -5], to: [-5.5, -5] },
+        {
+            family: "brick_wall_ext",
+            from: [-5, -19.5],
+            to: [-5, -4.5],
+            doors: [{ from: -13.5, to: -9.5, offset: -0.25 }],
+        },
+        {
+            family: "brick_wall_ext",
+            from: [-4.5, -19],
+            to: [16.5, -19],
+            windows: [{ at: 1, ori: 1, offset: -0.25 }, { at: 11, ori: 1, offset: -0.25 }],
+        },
+        {
+            family: "brick_wall_ext",
+            from: [17, -19.5],
+            to: [17, -2.5],
+            doors: [{ from: -13.5, to: -9.5, offset: 0.25 }],
+        },
+        { family: "brick_wall_ext", from: [17, 10.5], to: [17, 17.5] },
+        { family: "brick_wall_ext", from: [17.5, -3], to: [26.5, -3] },
+        { family: "brick_wall_ext", from: [26, -3.5], to: [26, 11.5] },
+        { family: "brick_wall_ext", from: [17.5, 11], to: [26.5, 11] },
+        {
+            family: "bank_wall_int",
+            from: [-4.5, -5],
+            to: [5.5, -5],
+            windows: [{ at: 1, type: "bank_window_01", ori: 1, draw: "between" }],
+        },
+        {
+            family: "bank_wall_int",
+            from: [6, -5.5],
+            to: [6, 5.5],
+            windows: [{ at: 0, type: "bank_window_01", ori: 0, draw: "between" }],
+        },
+        {
+            family: "bank_wall_int",
+            from: [6.5, 5],
+            to: [16.5, 5],
+            windows: [{ at: 12, type: "bank_window_01", ori: 1, draw: "between" }],
+        },
+        { family: "bank_wall_int", from: [17, 1.5], to: [17, 6.5] },
+        { family: "bank_wall_int", from: [17.5, 4], to: [25.5, 4] },
+    ],
+    objs: [
+        { type: "vault_01", pos: [-12, 6] },
+        { type: "house_door_01", pos: [17, -2.5] },
+        { type: "house_door_01", pos: [17, 10.5], ori: 2 },
+        { type: "vending_01", pos: [4.5, -16.9], ori: 2 },
+        { type: "stand_01", pos: [7.65, -17], ori: 2 },
+        { type: pick({ toilet_01: 5, toilet_02: 1 }), pos: [23.5, 0.5], ori: 3 },
+        { type: pick({ toilet_01: 5, toilet_02: 1 }), pos: [23.5, 7.5], ori: 3 },
+        { type: "stand_01", pos: [15, 15], ori: 3 },
+        { type: "fire_ext_01", pos: [4.5, 16.15], ori: 3, mounted: true },
+        { type: "bush_02", pos: [-2.5, -16.25], ignoreMapSpawnReplacement: true },
+        { type: "bush_02", pos: [14.5, -16.25], ignoreMapSpawnReplacement: true },
+        { type: "crate_01", pos: [19.75, 13.75], scale: 0.9, inheritOri: false },
+        { type: pick({ loot_tier_1: 1 }), pos: [12, 0] },
+        { type: pick({ loot_tier_1: 1, "": 1 }), pos: [1, 0] },
+        { type: "tree_01", pos: [-16.5, -12.5], scale: 1.1 },
+        { type: "barrel_01", pos: [-7.5, -7.25], scale: 0.85 },
+        { type: "tree_01", pos: [21, -7], scale: 0.55 },
+        { type: "tree_01", pos: [21, -16.25], scale: 0.55 },
+    ],
+    art: {
+        floor: [
+            { sprite: "map-building-bank-floor-01.img", pos: [0, 6.96], scale: 0.5 },
+            { sprite: "map-building-bank-floor-02.img", pos: [9.5, -12.5], scale: 0.5 },
+        ],
+        ceiling: [
+            { sprite: "map-building-bank-ceiling-01.img", pos: [-16, 7], scale: 0.667 },
+            { sprite: "map-building-bank-ceiling-02.img", pos: [6, 0], scale: 0.667 },
+            { sprite: "map-building-bank-ceiling-03.img", pos: [22, 8], scale: 0.667 },
+            { sprite: "map-snow-02.img", pos: [-13, 0], scale: 0.5, rot: 1 },
+            { sprite: "map-snow-04.img", pos: [1.25, 9.25], scale: 1, rot: 2 },
+            { sprite: "map-snow-06.img", pos: [13.75, 15.25], scale: 0.75, rot: 0 },
+            { sprite: "map-snow-06.img", pos: [15.25, -15.75], scale: 0.75, rot: 1 },
+        ],
+    },
+    ceiling: { vision: { dist: 5.5, width: 2.75, linger: 0.5, fadeRate: 6 } },
+}, {
+    bank_01x: {},
+});

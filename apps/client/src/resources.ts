@@ -114,6 +114,13 @@ export class ResourceManager {
         PIXI.BasePrepare.uploadsPerFrame = 1;
     }
 
+    /** True once every loaded atlas texture is on the GPU side. */
+    texturesReady() {
+        // Atlases unloaded by a map switch stay listed with loaded = false.
+        const atlases = (Object.keys(this.atlases) as Atlas[]).filter((a) => this.isAtlasLoaded(a));
+        return atlases.every((a) => this.atlasTexturesLoaded(a));
+    }
+
     isAtlasLoaded(name: Atlas) {
         return this.atlases[name]?.loaded;
     }

@@ -29,6 +29,13 @@ import type { ResourceManager } from "../../src/resources.ts";
 import type { UiManager2 } from "../../src/ui/ui2.ts";
 
 export class EditorDisplay {
+    /** Show every roof regardless of what the player can see (set from `?ceilings=1`). */
+    forceCeilings = false;
+    /** Frames left to keep fades snapped after a scripted show() (the building spawns a frame later). */
+    snapFrames = 0;
+    /** A straight river under the object (set from `?river=`), relative to the object. */
+    river?: { width: number; from: Vec2; to: Vec2 };
+
     active = false;
     initialized = false;
 
@@ -557,7 +564,7 @@ export class EditorDisplay {
         this.mapMsg.mapName = mapName;
         this.mapMsg.objects = [];
         this.mapMsg.places = [];
-        this.mapMsg.rivers = [];
+        this.mapMsg.rivers = this.river ? [this.riverData(this.river)] : [];
         this.mapMsg.seed = 218051654;
         this.mapMsg.shoreInset = 48;
 
@@ -579,6 +586,40 @@ export class EditorDisplay {
             false,
         );
         this.renderer.resize(this.map, this.camera);
+    }
+
+    /** River points from edge to edge of the editor map along the line `from` -> `to`. */
+    riverData(river: NonNullable<EditorDisplay["river"]>) {
+        const center = v2.create(this.mapMsg.width / 2, this.mapMsg.height / 2);
+        const dir = v2.normalize(v2.sub(river.to, river.from));
+        const through = v2.add(center, river.from);
+        const points: Vec2[] = [];
+        const reach = this.mapMsg.width;
+        for (let t = -reach; t <= reach; t += 16) {
+            const p = v2.add(through, v2.mul(dir, t));
+            if (p.x >= 0 && p.y >= 0 && p.x <= this.mapMsg.width && p.y <= this.mapMsg.height) points.push(p);
+        }
+        return { width: Math.round(river.width), looped: false, points };
+    }
+
+    /** Jump the camera to its target zoom instead of easing there. */
+    snapCamera() {
+        this.camera.m_zoom = this.camera.m_targetZoom = this.config.get("buildingEditor")!.zoom;
+    }
+
+    /** Finish roof and layer fades now instead of over the next half second (scripted screenshots). */
+    snapFades() {
+        this.renderer.snapLayerFade();
+        this.snapCeilings();
+    }
+
+    /** Finish roof fades now instead of over the next half second (scripted screenshots). */
+    snapCeilings() {
+        const cfg = this.config.get("buildingEditor")!;
+        if (!this.forceCeilings && !cfg.hideCeilings) return;
+        for (const building of this.map.m_buildingPool.m_getPool()) {
+            building.ceiling.fadeAlpha = this.forceCeilings ? 1 : 0;
+        }
     }
 
     update(dt: number) {
@@ -646,6 +687,10 @@ export class EditorDisplay {
             false,
         );
 
+        if (this.forceCeilings) {
+            // Same switch stairs use: no ceiling may reveal itself, whatever the player can see.
+            this.activePlayer.noCeilingRevealTicker = 1;
+        }
         if (editorCfg.hideCeilings) {
             const buildings = this.map.m_buildingPool.m_getPool();
             for (let i = 0; i < buildings.length; i++) {
@@ -665,6 +710,11 @@ export class EditorDisplay {
             [],
             debug,
         );
+        // A scripted show() spawns the building a frame later, so keep snapping briefly.
+        if (this.snapFrames > 0) {
+            this.snapFrames--;
+            this.snapFades();
+        }
         this.lootBarn.m_update(
             dt,
             this.activePlayer,
