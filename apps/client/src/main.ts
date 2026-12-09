@@ -14,7 +14,7 @@ import { Ambiance } from "./ambiance.ts";
 import { api, client } from "./api.ts";
 import { config as appConfig } from "./appConfig.ts";
 import { AudioManager } from "./audioManager.ts";
-import type { ConfigKey, ConfigType } from "./config.ts";
+import type { ConfigType } from "./config.ts";
 import { device } from "./device.ts";
 import { Game } from "./game.ts";
 import { helpers } from "./helpers.ts";
@@ -27,6 +27,7 @@ import { teamCodeFromPath } from "./teamLink.ts";
 import { notificationModal, showIpBan, showNotification, showRefresh } from "./ui/appModals.ts";
 import { mountApp } from "./ui/components/App.tsx";
 import { currentNewsTime } from "./ui/components/StartMenu.tsx";
+import { follow } from "./ui/controller.ts";
 import { LoadoutMenu } from "./ui/loadoutMenu.ts";
 import { Localization } from "./ui/localization.ts";
 import Menu from "./ui/menu.ts";
@@ -229,8 +230,7 @@ export class Application {
             this.onResize();
             this.tryJoinTeam(false);
             Menu.setupModals(this.inputBindUi);
-            this.onConfigModified();
-            this.config.addModifiedListener(this.onConfigModified.bind(this));
+            this.followConfig();
             loadStaticDomImages();
 
             this.tryJoinGameFromParam();
@@ -374,42 +374,32 @@ export class Application {
         });
     }
 
-    onConfigModified(key?: ConfigKey) {
-        const muteAudio = this.config.get("muteAudio")!;
-        if (muteAudio != this.audioManager.mute) {
-            this.audioManager.setMute(muteAudio);
-        }
-
-        // the volume sliders (settings modal, in-game menu) only write the config
-        this.audioManager.setMasterVolume(this.config.get("masterVolume")!);
-        this.audioManager.setSoundVolume(this.config.get("soundVolume")!);
-        this.audioManager.setMusicVolume(this.config.get("musicVolume")!);
-
-        if (key == "language") {
-            this.localization.setLocale(this.config.get("language")!);
-        }
-
-        if (key == "region") {
+    /** settings that take effect outside the views */
+    followConfig() {
+        const state = this.config.state;
+        const applyAudio = () => {
+            // the volume sliders (settings modal, in-game menu) only write the config
+            this.audioManager.setMute(state.muteAudio);
+            this.audioManager.setMasterVolume(state.masterVolume);
+            this.audioManager.setSoundVolume(state.soundVolume);
+            this.audioManager.setMusicVolume(state.musicVolume);
+        };
+        applyAudio();
+        follow(() => [state.muteAudio, state.masterVolume, state.soundVolume, state.musicVolume], applyAudio);
+        follow(() => state.language, (language) => this.localization.setLocale(language));
+        follow(() => state.region, (region) => {
             setStartMenu((m) => {
-                m.region = this.config.get("region")!;
+                m.region = region;
             });
             this.config.set("regionSelected", true);
             this.startPingTest();
-        }
-
-        if (key == "highResTex") {
-            location.reload();
-        }
-
-        if (key == "clientTheme") {
-            if (!this.game?.initialized) {
-                this.ambience.setMap(this.config.get("clientTheme") || "main", this.audioManager);
-            }
-        }
-
-        if (key === "debugHUD") {
-            this.game?.debugHUD?.onConfigModified();
-        }
+        });
+        follow(() => state.highResTex, () => location.reload());
+        follow(() => state.clientTheme, (theme) => {
+            if (!this.game?.initialized) this.ambience.setMap(theme || "main", this.audioManager);
+        });
+        // every flag of the debug HUD
+        follow(() => JSON.stringify(state.debugHUD), () => this.game?.debugHUD?.onConfigModified());
     }
 
     refreshUi() {
