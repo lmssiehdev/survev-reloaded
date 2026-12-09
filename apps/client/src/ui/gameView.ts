@@ -141,8 +141,6 @@ export const [gameView, setGameView] = createStore({
     killLeaderHunted: false,
     /** the map has a kill leader */
     killLeaderEnabled: true,
-    /** the debug editor hides the kill leader */
-    editor: false,
 
     /** waiting for players before the game starts */
     waiting: false,

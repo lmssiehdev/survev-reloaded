@@ -3,13 +3,14 @@ import { For, Show } from "solid-js";
 import { config } from "../../appConfig.ts";
 import { layout } from "../../device.ts";
 import { gameUi, gameView, px } from "../gameView.ts";
-import { iosBrowserTop, iosGameStyle, small, tabletClass } from "../hudLayout.ts";
+import { editing, iosBrowserTop, iosGameStyle, small, tabletClass } from "../hudLayout.ts";
 import { loadoutMenu, loadoutView } from "../loadoutView.ts";
 import { startMenu } from "../startMenu.ts";
 import { removeToast, toasts } from "../toast.ts";
 import { DeleteAccountModal, MobileAccountModal, ResetStatsModal, SetNameModal, StartTopRight } from "./Account.tsx";
 import { AppModals } from "./AppModals.tsx";
-import { DeathScreen, EditorOverlay } from "./DeathScreen.tsx";
+import { DeathScreen } from "./DeathScreen.tsx";
+import { EditorOverlay } from "./DevMenu.tsx";
 import { EmoteButton, EmoteWheels } from "./EmoteWheel.tsx";
 import { Leaderboard, MapPanel, RoleMenu, SpectateOptions, TeamPanel, TopCenter } from "./GameHud.tsx";
 import { GameMenu } from "./GameMenu.tsx";
@@ -94,7 +95,7 @@ function GameArea() {
                         small() ? "ui-right-center-mobile" : "ui-right-center-desktop",
                         tabletClass("ui-right-center", true),
                     ]}
-                    style={iosBrowserTop}
+                    style={{ ...iosBrowserTop, display: editing() ? "none" : undefined }}
                 >
                     <Inventory />
                     <EmoteButton />
@@ -151,7 +152,7 @@ function GameArea() {
                 </div>
             </div>
             <DeathScreen />
-            <EditorOverlay />
+            {IS_DEV && <EditorOverlay />}
         </div>
     );
 }

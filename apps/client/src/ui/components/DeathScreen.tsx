@@ -215,15 +215,3 @@ export function DeathScreen() {
         </div>
     );
 }
-
-/** the debug editor's overlay; debug/editor.ts puts its Tweakpane in #ui-editor-top-right */
-export function EditorOverlay() {
-    return (
-        <div id="ui-editor" style={{ display: gameView.editor ? "block" : "none" }}>
-            <div id="ui-editor-top-center">
-                <div class="ui-editor-header">EDIT MODE</div>
-            </div>
-            <div id="ui-editor-top-right"></div>
-        </div>
-    );
-}
