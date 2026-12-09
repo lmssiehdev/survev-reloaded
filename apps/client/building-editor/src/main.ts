@@ -118,9 +118,6 @@ class Application {
             );
             this.onResize();
 
-            this.onConfigModified();
-            this.config.addModifiedListener(this.onConfigModified.bind(this));
-
             this.editorDisplay.init();
 
             this.ui = new EditorUi(this.config, this.editorDisplay);
@@ -136,8 +133,6 @@ class Application {
     setAppActive(active: boolean) {
         this.active = active;
     }
-
-    onConfigModified(_key?: string) {}
 
     update() {
         const dt = math.clamp(this.pixi!.ticker.elapsedMS / 1000, 0.001, 1 / 8);
