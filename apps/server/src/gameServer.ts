@@ -11,7 +11,7 @@ import {
     zSpectateGamePrivateBody,
 } from "@survev/contracts";
 import { HandleState } from "@survev/game/gamePool.ts";
-import { getLogger, installCrashHandlers, logProcessStart, setupServerLogging } from "@survev/logger/node.ts";
+import { getLogger, installCrashHandlers, logProcessStart, setupLogging } from "@survev/logger/index.ts";
 import { GameConfig, TeamMode } from "@survev/shared/gameConfig.ts";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
@@ -28,7 +28,7 @@ import { UWS_BACKPRESSURE_LIMIT } from "./utils/websocket.ts";
 // nothing imported above logs while it loads, so logging can be set up here.
 // logProcessStart exits on SIGINT/SIGTERM (also when SIGINT was inherited as ignored, e.g. from a
 // background job), game processes then get "disconnect" and close their sockets with "server_restart"
-await setupServerLogging(loggingOptions("game-server", sharedEnv.REGION));
+await setupLogging(loggingOptions("game-server", sharedEnv.REGION));
 installCrashHandlers();
 logProcessStart({ version: pkgJson.version });
 

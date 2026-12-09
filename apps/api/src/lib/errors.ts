@@ -1,4 +1,4 @@
-import { getLogger } from "@survev/logger/node.ts";
+import { getLogger } from "@survev/logger/index.ts";
 import { Result, TaggedError } from "better-result";
 import { status } from "elysia";
 

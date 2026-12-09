@@ -1,144 +1,149 @@
-// Browser-safe entry: no node:* imports, Bun APIs or process access here (see node.ts).
 import {
     configure,
-    type ContextLocalStorage,
     dispose,
-    fingersCrossed,
     getConsoleSink,
+    getJsonLinesFormatter,
     getLogger as getLogTapeLogger,
     type Logger,
-    type LogLevel,
     type LogRecord,
     type Sink,
 } from "@logtape/logtape";
-import { type AxiomSinkOptions, createAxiomSink } from "./axiomSink.ts";
-import { recordToJson, renderMessage } from "./format.ts";
-import { serializeValue } from "./serialize.ts";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { inspect } from "node:util";
 
 export { withContext } from "@logtape/logtape";
-export type { AxiomSinkOptions };
 
 export type AppName = "api" | "game-server" | "game-proc" | "bot";
-export type AppLevel = "debug" | "info" | "warning" | "error";
-export type AppLogger = Logger;
 
-export type SetupLoggingOptions = {
-    app: AppName;
-    level: AppLevel;
+export type LoggingOptions = {
+    level: "debug" | "info" | "warning" | "error";
     format: "pretty" | "json";
-    env: string;
-    git: string;
-    region?: string;
-    axiom?: AxiomSinkOptions;
-    /** default true */
-    console?: boolean;
-    contextLocalStorage?: ContextLocalStorage<Record<string, unknown>>;
-    staticProps?: Record<string, unknown>;
+    /** added to every JSON record (console and Axiom), left out of pretty output */
+    props: { app: AppName; env: string; git: string; region?: string };
+    /** logs are also shipped to Axiom when set */
+    axiom?: { token: string; dataset: string; baseUrl: string };
 };
 
-const FLUSH_TIMEOUT_MS = 3000;
-const BUFFER_SIZE = 200;
-/** LRU cap on per-context buffers so ended games/requests can't leak memory. */
-const MAX_CONTEXTS = 1000;
-const CONTEXT_KEYS = ["gameId", "requestId"];
+const toJsonLine = getJsonLinesFormatter({ properties: "flatten" });
 
-/** The level just below `level`; records at or below it are buffered. */
-const BUFFER_LEVEL: Record<AppLevel, LogLevel> = {
-    debug: "trace",
-    info: "debug",
-    warning: "info",
-    error: "warning",
-};
+/** LogTape's JSON formatter throws on bigints, so top-level ones become strings */
+const jsonSafe = (props: Record<string, unknown>) =>
+    Object.fromEntries(Object.entries(props).map(([k, v]) => [k, typeof v === "bigint" ? v.toString() : v]));
 
-const pad2 = (n: number) => String(n).padStart(2, "0");
-
-function formatPretty(r: LogRecord): string {
-    const d = new Date(r.timestamp);
-    const time = `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
-    const props = Object.keys(r.properties).length > 0 ? ` ${JSON.stringify(serializeValue(r.properties))}` : "";
-    return `${time} ${r.level.toUpperCase()} ${r.category.join(".")} ${renderMessage(r.message)}${props}`;
+/** `12:34:56 INFO survev.api.http message { props }` */
+function toPretty(r: LogRecord): string {
+    const time = new Date(r.timestamp).toTimeString().slice(0, 8);
+    const props = Object.keys(r.properties).length > 0
+        ? ` ${inspect(r.properties, { colors: true, depth: 4, breakLength: Infinity })}`
+        : "";
+    return `${time} ${r.level.toUpperCase()} ${r.category.join(".")} ${r.message.join("")}${props}`;
 }
 
-const formatJson = (r: LogRecord) => JSON.stringify(recordToJson(r));
-
-/** Fans out to every sink (merging static props first) and disposes them all. */
-function createOutputSink(sinks: Sink[], staticProps: Record<string, unknown>): Sink & AsyncDisposable {
-    const out = ((record: LogRecord) => {
-        const merged: LogRecord = { ...record, properties: { ...record.properties, ...staticProps } };
-        for (const sink of sinks) sink(merged);
-    }) as Sink & AsyncDisposable;
-    out[Symbol.asyncDispose] = async () => {
-        await Promise.all(
-            sinks.map(async (s) => {
-                const d = s as Partial<Disposable & AsyncDisposable>;
-                if (d[Symbol.asyncDispose]) await d[Symbol.asyncDispose]!();
-                else d[Symbol.dispose]?.();
-            }),
-        );
-    };
-    return out;
-}
-
-export async function setupLogging(opts: SetupLoggingOptions): Promise<void> {
-    const staticProps: Record<string, unknown> = {
-        ...opts.staticProps,
-        app: opts.app,
-        env: opts.env,
-        git: opts.git,
-    };
-    if (opts.region !== undefined) staticProps.region = opts.region;
-
-    const sinks: Sink[] = [];
-    if (opts.console ?? true) {
-        const json = opts.format === "json";
-        sinks.push(
-            getConsoleSink({
-                nonBlocking: true,
-                formatter: json ? formatJson : formatPretty,
-                // json mode: everything on stdout, one object per line
-                levelMap: json
-                    ? { trace: "log", debug: "log", info: "log", warning: "log", error: "log", fatal: "log" }
-                    : undefined,
-            }),
-        );
+/** Posts queued lines every 2 s. A failed request is printed to stderr and its lines are dropped; the queue holds at most 10k lines. */
+function axiomSink(
+    { token, dataset, baseUrl }: NonNullable<LoggingOptions["axiom"]>,
+    format: (r: LogRecord) => string,
+) {
+    let lines: string[] = [];
+    async function send() {
+        if (lines.length === 0) return;
+        const body = lines.join("");
+        lines = [];
+        try {
+            const res = await fetch(`${baseUrl}/v1/datasets/${dataset}/ingest`, {
+                method: "POST",
+                headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/x-ndjson" },
+                body,
+                signal: AbortSignal.timeout(10_000),
+            });
+            if (!res.ok) console.error("axiom ingest failed", res.status, await res.text());
+        } catch (err) {
+            console.error("axiom ingest failed", err);
+        }
     }
-    if (opts.axiom) sinks.push(createAxiomSink(opts.axiom));
-
-    // Records >= level pass straight through (above bufferLevel, below or at trigger);
-    // lower ones wait per gameId/requestId and are replayed before a warning+ in the same context.
-    // afterTrigger "buffer" keeps buffering after a replay instead of switching the context to passthrough.
-    const main = fingersCrossed(createOutputSink(sinks, staticProps), {
-        triggerLevel: opts.level === "error" ? "error" : "warning",
-        bufferLevel: BUFFER_LEVEL[opts.level],
-        afterTrigger: "buffer",
-        maxBufferSize: BUFFER_SIZE,
-        isolateByContext: { keys: CONTEXT_KEYS, maxContexts: MAX_CONTEXTS },
+    const timer = setInterval(send, 2000).unref();
+    const sink: Sink = (r) => {
+        if (lines.length < 10_000) lines.push(format(r));
+    };
+    return Object.assign(sink, {
+        [Symbol.asyncDispose]() {
+            clearInterval(timer);
+            return send();
+        },
     });
+}
+
+export async function setupLogging({ level, format, props, axiom }: LoggingOptions): Promise<void> {
+    const allProps = { ...props, pid: process.pid };
+    const json = (r: LogRecord) => toJsonLine({ ...r, properties: { ...jsonSafe(r.properties), ...allProps } });
+    const sinks: Record<string, Sink> = {
+        // non-blocking so a slow stdout can't stall a game tick; json mode keeps every level on stdout
+        console: getConsoleSink({
+            nonBlocking: true,
+            formatter: format === "json" ? json : toPretty,
+            levelMap: format === "json"
+                ? { trace: "log", debug: "log", info: "log", warning: "log", error: "log", fatal: "log" }
+                : undefined,
+        }),
+    };
+    if (axiom) sinks.axiom = axiomSink(axiom, json);
 
     await configure({
         reset: true,
-        contextLocalStorage: opts.contextLocalStorage,
-        sinks: { main },
+        contextLocalStorage: new AsyncLocalStorage(),
+        sinks,
         loggers: [
-            { category: ["survev"], lowestLevel: "debug", sinks: ["main"] },
-            { category: ["logtape", "meta"], lowestLevel: "warning", sinks: ["main"] },
+            { category: ["survev"], lowestLevel: level, sinks: Object.keys(sinks) },
+            { category: ["logtape", "meta"], lowestLevel: "warning", sinks: Object.keys(sinks) },
         ],
     });
 }
 
-export function getLogger(category: string[]): AppLogger {
-    return getLogTapeLogger(["survev", ...category]);
+export const getLogger = (category: string[]): Logger => getLogTapeLogger(["survev", ...category]);
+
+/** Flushes console and Axiom, giving up after 3 s so a hung request can't block exit. */
+export async function flushLogs(): Promise<void> {
+    await Promise.race([dispose(), new Promise((resolve) => setTimeout(resolve, 3000).unref())]);
 }
 
-/** Disposes LogTape (flushing console and Axiom), giving up after 3 s so a hung fetch can't block exit. */
-export async function flushLogs(): Promise<void> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeout = new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, FLUSH_TIMEOUT_MS);
-    });
-    try {
-        await Promise.race([dispose(), timeout]);
-    } finally {
-        clearTimeout(timer);
+const processLogger = getLogger(["process"]);
+let exiting = false;
+
+/** Logs a last event, flushes and exits; only the first call counts (a second signal, a crash while exiting). */
+async function exit(code: number, logLast: () => void) {
+    if (exiting) return;
+    exiting = true;
+    logLast();
+    await flushLogs().finally(() => process.exit(code));
+}
+
+/** Uncaught exceptions and unhandled rejections log `process.crash`, flush and exit 1. */
+export function installCrashHandlers(): void {
+    const crash = (kind: string) => (err: unknown) =>
+        exit(1, () => processLogger.fatal("process.crash", { kind, err }));
+    process.on("uncaughtException", crash("exception"));
+    process.on("unhandledRejection", crash("rejection"));
+}
+
+/** Logs `process.start`; SIGINT/SIGTERM log `process.exit`, flush and exit 130/143. */
+export function logProcessStart(props?: Record<string, unknown>): void {
+    processLogger.info("process.start", { ...props });
+    for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143]] as const) {
+        process.on(signal, () => exit(code, () => processLogger.info("process.exit", { signal })));
     }
+}
+
+const mb = (bytes: number) => Math.round(bytes / 104857.6) / 10;
+
+/** Logs `process.stats` (memory, uptime and whatever `extra` returns) every `intervalMs`. */
+export function startProcessStats(extra: () => Record<string, unknown>, intervalMs = 60000): void {
+    setInterval(() => {
+        try {
+            const { rss, heapUsed } = process.memoryUsage();
+            const uptimeS = Math.round(process.uptime());
+            processLogger.info("process.stats", { rssMb: mb(rss), heapUsedMb: mb(heapUsed), uptimeS, ...extra() });
+        } catch (err) {
+            processLogger.warning("process.stats_failed", { err });
+        }
+    }, intervalMs).unref();
 }

@@ -1,5 +1,5 @@
 import type { FindGamePrivateBody } from "@survev/contracts";
-import { getLogger } from "@survev/logger/node.ts";
+import { getLogger } from "@survev/logger/index.ts";
 import type { FindGamePrivateError } from "@survev/shared/types/api.ts";
 import type {
     ClientRoomData,

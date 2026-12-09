@@ -1,5 +1,12 @@
 # Logging redesign: LogTape + Axiom
 
+
+> **Update 2026-12-09:** simplified to one Node-only file, `packages/logger/index.ts`. Fingers-crossed buffering
+> is dropped (only a handful of `debug` calls exist; the plain `LOG_LEVEL` filter applies), records use LogTape's
+> JSON Lines formatter, and the Axiom sink is a 2 s batch that drops a batch on failure. The browser-safe core is
+> gone: browser errors, if wanted, go to PostHog in the client (loaded only when its key is set), not through this
+> package. Log shippers (Vector etc.) stay rejected. Sections below describe the original design.
+
 ## Why
 
 Debugging prod today means SSH + `docker logs | grep`. The existing logging is coloured text,

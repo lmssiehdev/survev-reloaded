@@ -1,7 +1,7 @@
 import { treaty } from "@elysia/eden";
 import type { PrivateRouteApp } from "@survev/api/types";
 import { sharedEnv } from "@survev/config/env.ts";
-import { getLogger } from "@survev/logger/node.ts";
+import { getLogger } from "@survev/logger/index.ts";
 import type {
     ButtonInteraction,
     ComponentType,

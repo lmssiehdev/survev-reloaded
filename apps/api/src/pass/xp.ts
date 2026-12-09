@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 
-import { getLogger } from "@survev/logger/node.ts";
+import { getLogger } from "@survev/logger/index.ts";
 import { PassDefs } from "@survev/shared/defs/gameObjects/passDefs.ts";
 import { activePassType } from "@survev/shared/defs/gameObjects/passDefs.ts";
 import { GameObjectDefs } from "@survev/shared/defs/register.ts";

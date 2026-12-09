@@ -7,13 +7,7 @@ import { GameRunner } from "@survev/game/gameRunner.ts";
 import { type ProcessMsg, ProcessMsgType } from "@survev/game/ipcTypes.ts";
 import { ClientSocket } from "@survev/game/socket.ts";
 import { flatStats } from "@survev/game/tickStats.ts";
-import {
-    flushLogs,
-    getLogger,
-    installCrashHandlers,
-    setupServerLogging,
-    startProcessStats,
-} from "@survev/logger/node.ts";
+import { flushLogs, getLogger, installCrashHandlers, setupLogging, startProcessStats } from "@survev/logger/index.ts";
 import type { GameWsDisconnectReason } from "@survev/shared/types/api.ts";
 import type { ServerWebSocket } from "bun";
 import path from "node:path";
@@ -28,7 +22,7 @@ import { type IdleSocketData, IdleSocketMonitor } from "./idleSockets.ts";
 const port = parseInt(process.argv[2]);
 
 // the child shares the parent's stdout, its records are told apart by app: "game-proc"
-await setupServerLogging(loggingOptions("game-proc", sharedEnv.REGION));
+await setupLogging(loggingOptions("game-proc", sharedEnv.REGION));
 installCrashHandlers();
 
 const procLogger = getLogger(["game-proc"]).with({ port });

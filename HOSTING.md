@@ -89,13 +89,15 @@ Setting up Axiom:
 
 Create these monitors in Axiom **before deploying** this version, otherwise failures go unnoticed:
 
-- any `level:fatal` record or `process.crash`
+- any `level:FATAL` record or `process.crash`
 - any `game.proc.died`
 - `http.request` with `status >= 500`, more than 10 in 5 minutes
 - `game.slow_tick`, `sum(suppressed + 1)` more than 20 in 5 minutes (records are throttled, each one carries how many were suppressed since the previous one, so counting records undercounts)
 
 One 500 response logs both `http.request` (status 500) and `http.unhandled`, so key monitors on `http.request`.
 Axiom failures never affect the game, they are printed to stderr and the records are dropped.
+
+Each JSON record has `@timestamp`, `level` (`DEBUG`, `INFO`, `WARN`, `ERROR`, `FATAL`), `message` (the event name), `logger` (the category, e.g. `survev.api.http`), then its own props plus `app`, `env`, `git`, `region` and `pid`.
 
 Event names:
 

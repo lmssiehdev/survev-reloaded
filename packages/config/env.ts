@@ -1,5 +1,4 @@
-import type { AppName } from "@survev/logger/index.ts";
-import type { ServerLoggingOptions } from "@survev/logger/node.ts";
+import type { AppName, LoggingOptions } from "@survev/logger/index.ts";
 import { z } from "zod";
 import { GIT_VERSION } from "./utils/gitRevision.ts";
 
@@ -56,18 +55,15 @@ export const sharedEnv = parseEnv({
     PROCESS_STATS_MS: int(60000),
 });
 
-/** the options every app passes to `setupServerLogging` */
-export function loggingOptions(app: AppName, region?: string): ServerLoggingOptions {
+/** the options every app passes to `setupLogging` */
+export function loggingOptions(app: AppName, region?: string): LoggingOptions {
     const { AXIOM_TOKEN, AXIOM_DATASET, AXIOM_URL } = sharedEnv;
     return {
-        app,
         level: sharedEnv.LOG_LEVEL,
         format: sharedEnv.LOG_FORMAT,
-        env: sharedEnv.SURVEV_ENV,
-        git: GIT_VERSION,
-        region,
+        props: { app, env: sharedEnv.SURVEV_ENV, git: GIT_VERSION, region },
         axiom: AXIOM_TOKEN && AXIOM_DATASET
-            ? { token: AXIOM_TOKEN, dataset: AXIOM_DATASET, baseUrl: AXIOM_URL }
+            ? { token: AXIOM_TOKEN, dataset: AXIOM_DATASET, baseUrl: AXIOM_URL.replace(/\/+$/, "") }
             : undefined,
     };
 }

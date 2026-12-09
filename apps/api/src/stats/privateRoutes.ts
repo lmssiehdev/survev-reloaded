@@ -1,5 +1,5 @@
 import { type SaveGameBody, zSaveGameMatchData } from "@survev/contracts";
-import { getLogger } from "@survev/logger/node.ts";
+import { getLogger } from "@survev/logger/index.ts";
 import { Elysia } from "elysia";
 import { z } from "zod";
 import { db } from "../db/index.ts";

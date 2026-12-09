@@ -1,4 +1,4 @@
-import { getLogger } from "@survev/logger/node.ts";
+import { getLogger } from "@survev/logger/index.ts";
 import type { Server } from "elysia";
 import { isIP } from "node:net";
 import { env } from "../env.ts";

@@ -1,11 +1,11 @@
 import { loggingOptions } from "@survev/config/env.ts";
-import { flushLogs, setupServerLogging } from "@survev/logger/node.ts";
+import { flushLogs, setupLogging } from "@survev/logger/index.ts";
 import { REST, Routes } from "discord.js";
 import { commandsToRegister } from "./commands/index.ts";
 import { env } from "./env.ts";
 import { botLogger } from "./utils.ts";
 
-await setupServerLogging(loggingOptions("bot"));
+await setupLogging(loggingOptions("bot"));
 
 async function registerCommands() {
     const rest = new REST({ version: "10" }).setToken(env.DISCORD_BOT_TOKEN);

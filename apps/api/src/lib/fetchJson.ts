@@ -1,4 +1,4 @@
-import { getLogger } from "@survev/logger/node.ts";
+import { getLogger } from "@survev/logger/index.ts";
 import { Result } from "better-result";
 import { UpstreamError } from "./errors.ts";
 
