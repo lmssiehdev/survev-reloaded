@@ -296,7 +296,6 @@ export class LoadoutMenu {
 
     onLoadout(_loadout: Loadout) {
         this.loadout = loadout.validate(_loadout);
-        crosshair.setGameCrosshair(_loadout.crosshair);
         if (this.active) {
             this.selectCat(this.selectedCatIdx);
         }

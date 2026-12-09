@@ -130,8 +130,6 @@ const defaultConfig = {
     totalGamesPlayed: 0,
     promptAppRate: true,
 
-    version: 1,
-
     /* STRIP_FROM_PROD_CLIENT:START */
     debugTools: debugToolsConfig,
     debugRenderer: debugRendererConfig,
@@ -157,7 +155,8 @@ export class ConfigManager {
     readonly state: ConfigType;
     private readonly setState: (fn: (state: ConfigType) => void) => void;
 
-    onModifiedListeners: Array<(key?: ConfigKey) => void> = [];
+    /** pending save, see set() */
+    private storeTimer: ReturnType<typeof setTimeout> | undefined;
 
     constructor() {
         [this.state, this.setState] = createStore<ConfigType>({ ...defaultConfig });
@@ -173,10 +172,8 @@ export class ConfigManager {
             }
 
             this.config = util.mergeDeep<ConfigType>({}, defaultConfig, data);
-
-            this.checkUpgradeConfig();
+            this.config.loadout = loadout.validate(this.config.loadout);
             this.syncState();
-            this.onModified();
 
             this.loaded = true;
             cb?.();
@@ -190,9 +187,16 @@ export class ConfigManager {
         }
 
         onLoaded(storedConfig);
+
+        // a save still waiting in set() happens before the page goes away
+        window.addEventListener("pagehide", () => {
+            if (this.storeTimer !== undefined) this.store();
+        });
     }
 
     store() {
+        clearTimeout(this.storeTimer);
+        this.storeTimer = undefined;
         const strData = JSON.stringify(this.config);
         if (this.localStorageAvailable) {
             // In browsers like Safari, localStorage setItem is disabled in private browsing mode.
@@ -205,14 +209,17 @@ export class ConfigManager {
         }
     }
 
+    /**
+     * Changes a setting; game classes `follow` config.state to react. Saving waits 250ms, so a
+     * dragged slider writes localStorage once instead of on every move.
+     */
     set<T extends ConfigKey>(key: T, value: ConfigType[T]) {
         if (!key) return;
 
         this.config[key] = value;
         this.syncState([key]);
 
-        this.store();
-        this.onModified(key);
+        this.storeTimer ??= setTimeout(() => this.store(), 250);
     }
 
     get<T extends ConfigKey>(key: T): ConfigType[T] | undefined {
@@ -239,25 +246,5 @@ export class ConfigManager {
         this.setState((state) => {
             for (const key of keys) copy(state, key);
         });
-    }
-
-    addModifiedListener(e: (key?: ConfigKey) => void) {
-        this.onModifiedListeners.push(e);
-    }
-
-    onModified(key?: ConfigKey) {
-        for (let i = 0; i < this.onModifiedListeners.length; i++) {
-            this.onModifiedListeners[i](key);
-        }
-    }
-
-    checkUpgradeConfig() {
-        // validation logic
-        this.config.loadout = loadout.validate(this.config.loadout);
-
-        // seem not to be implemeted yet
-        // this.get("version");
-        // // @TODO: Put upgrade code here
-        // this.set("version", 1);
     }
 }

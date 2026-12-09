@@ -20,7 +20,6 @@ export function ModalDialog(props: {
     onContextMenu?: (e: MouseEvent) => void;
     children: JSX.Element;
 }) {
-    props.modal.dialog = true;
     const dismissible = () => props.modal.dismissible() && (props.escapable?.() ?? true);
     return (
         <Dialog
@@ -34,10 +33,9 @@ export function ModalDialog(props: {
             <DialogContent
                 keepMounted
                 id={props.id}
-                class={["modal", props.class, props.modal.classes()]}
+                class={["modal", props.class]}
                 style={props.style}
                 aria-label={props.label}
-                ref={(el: HTMLElement) => props.modal.attach(el)}
                 onContextMenu={props.onContextMenu}
                 onClick={(e: MouseEvent) => {
                     if (e.target === e.currentTarget && props.modal.dismissible()) props.modal.hide(e);
@@ -54,10 +52,7 @@ export function ModalTitle(props: { id?: string; children: JSX.Element }) {
     return <DialogTitle id={props.id}>{props.children}</DialogTitle>;
 }
 
-/**
- * The `.modal` shell from index.html. Open/close state and the click-outside rule live in the
- * MenuModal passed in; game code calls modal.show() / modal.hide().
- */
+/** the `.modal` shell: a header with a close button and a title, the body, an optional footer */
 export function Modal(props: {
     modal: MenuModal;
     id: string;

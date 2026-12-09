@@ -353,10 +353,6 @@ export class AudioManager {
         return this.mute;
     }
 
-    muteToggle() {
-        return this.setMute(!this.mute);
-    }
-
     stopSound(instance: SoundHandle) {
         instance?.stop();
     }
