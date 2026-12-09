@@ -11,14 +11,11 @@ import type { MenuModal } from "../menuModal.ts";
 import {
     createAccountModal,
     deleteAccountModal,
-    loginOptionsModal,
-    loginOptionsModalMobile,
     mobileAccountModal,
     profile,
     profileUi,
     resetStatsModal,
     setNameModal,
-    userSettingsModal,
 } from "../profile.ts";
 import { ModalDialog, ModalTitle } from "./Modal.tsx";
 
@@ -278,7 +275,7 @@ interface AccountAction {
 /** the logged-in account's actions; `myStats` adds the stats link (the phone menu has no top row) */
 function accountActions(myStats: boolean): AccountAction[] {
     const confirmIn = (modal: MenuModal) => () => {
-        userSettingsModal.hide();
+        profileUi()?.closeAccountMenu();
         modal.show();
     };
     const turq = "btn-account-turq menu-option btn-darken btn-standard";
@@ -310,13 +307,7 @@ function accountActions(myStats: boolean): AccountAction[] {
 /** the account actions in the phone menu */
 function AccountSettings() {
     return (
-        <div
-            class={[
-                "account-buttons-settings account-buttons-wrapper account-block-arrow modal-close",
-                userSettingsModal.classes(),
-            ]}
-            ref={(el) => userSettingsModal.attach(el)}
-        >
+        <div class="account-buttons-settings account-buttons-wrapper account-block-arrow modal-close">
             <div class="account-buttons">
                 <For each={accountActions(true)}>
                     {(action) => (
@@ -337,13 +328,8 @@ function AccountSettings() {
     );
 }
 
-/** the desktop menu under the name is open: the account's actions, or the login buttons */
-const desktopMenuOpen = () => !device.mobile && (userSettingsModal.isOpen() || loginOptionsModal.isOpen());
-
-function closeAccountMenu() {
-    userSettingsModal.hide();
-    loginOptionsModal.hide();
-}
+/** the desktop menu under the name is open */
+const desktopMenuOpen = () => !device.mobile && profile.accountMenuOpen;
 
 /** the desktop menu under the name; the trigger is the name in StartTopRight */
 function AccountMenuContent() {
@@ -388,8 +374,6 @@ function AccountMenuContent() {
     );
 }
 
-mobileAccountModal.onHide(() => userSettingsModal.hide());
-
 export function MobileAccountModal() {
     return (
         <ModalDialog modal={mobileAccountModal} id="modal-mobile-account">
@@ -399,17 +383,19 @@ export function MobileAccountModal() {
                     <ModalTitle>{t("index-account")}</ModalTitle>
                 </div>
                 <div id="modal-mobile-account-body">
-                    <AccountSettings />
-                    <div
-                        id="account-login-options-mobile"
-                        class={[
-                            "account-buttons-link-account account-buttons-wrapper account-block-arrow modal-close",
-                            loginOptionsModalMobile.classes(),
-                        ]}
-                        ref={(el) => loginOptionsModalMobile.attach(el)}
+                    <Show
+                        when={accountView.status == "loggedIn"}
+                        fallback={
+                            <div
+                                id="account-login-options-mobile"
+                                class="account-buttons-link-account account-buttons-wrapper account-block-arrow modal-close"
+                            >
+                                <LoginOptions />
+                            </div>
+                        }
                     >
-                        <LoginOptions />
-                    </div>
+                        <AccountSettings />
+                    </Show>
                 </div>
             </div>
         </ModalDialog>
@@ -424,7 +410,7 @@ const itemAlert = () => accountItems().some((item) => item.status! < loadout.Ite
 /** the top-right corner of the start menu: loadout/stats/leaderboard, the name, its menus */
 export function StartTopRight() {
     // the row above the name hides while a menu under the name is open
-    const menuOpen = () => desktopMenuOpen() || loginOptionsModalMobile.isOpen() || mobileAccountModal.isOpen();
+    const menuOpen = () => desktopMenuOpen() || mobileAccountModal.isOpen();
     const link = (fn: () => void) => (e: MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
@@ -479,9 +465,11 @@ export function StartTopRight() {
                 </div>
                 <Menu
                     open={desktopMenuOpen()}
-                    onOpenChange={(open) => {
+                    onOpenChange={(open, details) => {
+                        // phones open the account modal instead
+                        if (open && device.mobile) details.cancel();
                         if (open) profileUi()?.toggleAccountMenu();
-                        else closeAccountMenu();
+                        else profileUi()?.closeAccountMenu();
                     }}
                 >
                     <div class="account-overview">

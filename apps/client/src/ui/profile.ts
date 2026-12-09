@@ -13,27 +13,17 @@ export const [profile, setProfile] = createStore({
     nameModalTitle: "index-create-account" as MessageKey,
     /** the login options explain that logging in links the account */
     loginLink: false,
+    /** the desktop menu under the name: the account's actions, or the login buttons */
+    accountMenuOpen: false,
 });
 
 /** set once Application has created it */
 export const [profileUi, setProfileUi] = controller<ProfileUi>();
-
-function dropdown() {
-    const modal = new MenuModal();
-    modal.checkSelector = false;
-    modal.skipFade = true;
-    return modal;
-}
 
 export const setNameModal = new MenuModal();
 export const resetStatsModal = new MenuModal();
 export const deleteAccountModal = new MenuModal();
 /** "log in to access this feature" */
 export const createAccountModal = new MenuModal();
-/** the phone layout's account menu */
+/** the phone layout's account menu: the account's actions, or the login buttons */
 export const mobileAccountModal = new MenuModal();
-/** the logged-in account menu under the name (desktop and mobile) */
-export const userSettingsModal = dropdown();
-/** the login buttons under the name */
-export const loginOptionsModal = dropdown();
-export const loginOptionsModalMobile = dropdown();

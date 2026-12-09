@@ -6,16 +6,7 @@ import { device } from "../device.ts";
 import { helpers } from "../helpers.ts";
 import { follow } from "./controller.ts";
 import type { LoadoutMenu } from "./loadoutMenu.ts";
-import {
-    createAccountModal,
-    loginOptionsModal,
-    loginOptionsModalMobile,
-    mobileAccountModal,
-    setNameModal,
-    setProfile,
-    setProfileUi,
-    userSettingsModal,
-} from "./profile.ts";
+import { createAccountModal, mobileAccountModal, profile, setNameModal, setProfile, setProfileUi } from "./profile.ts";
 
 const usernameErrors: Record<string, string> = {
     failed: "Failed setting username.",
@@ -51,8 +42,7 @@ export class ProfileUi {
 
     onLogin() {
         createAccountModal.hide();
-        loginOptionsModalMobile.hide();
-        loginOptionsModal.hide();
+        this.closeAccountMenu();
         if (!this.account.profile.usernameSet) {
             setNameModal.show(true);
         }
@@ -71,8 +61,23 @@ export class ProfileUi {
             p.loginLink = !!opts.link;
         });
         if (opts.modal) createAccountModal.show();
-        else if (device.mobile) loginOptionsModalMobile.show();
-        else loginOptionsModal.show();
+        else this.openAccountMenu();
+    }
+
+    /** the menu under the name; on phones, the account modal */
+    openAccountMenu() {
+        if (device.mobile) mobileAccountModal.show();
+        else {
+            setProfile((p) => {
+                p.accountMenuOpen = true;
+            });
+        }
+    }
+
+    closeAccountMenu() {
+        setProfile((p) => {
+            p.accountMenuOpen = false;
+        });
     }
 
     login(method: "discord" | "mock") {
@@ -100,29 +105,21 @@ export class ProfileUi {
         });
     }
 
-    /** clicking the name: the account menu when logged in, the login buttons when not */
+    /** clicking the name: the account's actions when logged in, the login buttons when not */
     toggleAccountMenu() {
-        if (userSettingsModal.isVisible() || loginOptionsModal.isVisible()) {
-            userSettingsModal.hide();
-            loginOptionsModal.hide();
+        if (profile.accountMenuOpen) {
+            this.closeAccountMenu();
             return;
         }
         this.waitOnLogin(() => {
-            if (device.mobile) {
-                mobileAccountModal.show();
-            }
-            if (this.account.loggedIn) {
-                loginOptionsModal.hide();
-                userSettingsModal.show();
-            } else {
-                this.showLoginMenu({ modal: false });
-            }
+            if (this.account.loggedIn) this.openAccountMenu();
+            else this.showLoginMenu({ modal: false });
         });
     }
 
     changeName() {
         if (this.account.profile.usernameChangeTime > 0) return;
-        userSettingsModal.hide();
+        this.closeAccountMenu();
         mobileAccountModal.hide();
         setProfile((p) => {
             p.nameModalTitle = "index-change-account-name";
