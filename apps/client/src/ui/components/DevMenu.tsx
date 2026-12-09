@@ -1,5 +1,6 @@
-import type { JSX } from "@solidjs/web";
+import { type JSX, Portal } from "@solidjs/web";
 import { util } from "@survev/shared/utils/util.ts";
+import webCss from "@ui-sdk/core/web.css?inline";
 import { Button } from "@ui-sdk/solid/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible";
 import {
@@ -17,7 +18,8 @@ import { NumberInput, NumberInputControl, NumberInputGroup } from "@ui-sdk/solid
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/solid/slider";
 import { Switch, SwitchThumb } from "@ui-sdk/solid/switch";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
-import { createSignal, For, Show } from "solid-js";
+import { For, Show } from "solid-js";
+import devMenuCss from "../../../css/devMenu.css?inline";
 import { config } from "../../appConfig.ts";
 import { debugHUDConfig, debugRendererConfig } from "../../config.ts";
 import {
@@ -82,60 +84,28 @@ function setTool<K extends keyof DebugTools>(key: K, value: DebugTools[K]) {
     devEditor()?.setTool(key, value);
 }
 
+const request = (action: EditorAction) => devEditor()?.request(action);
+
 /** "showGraph" -> "Show Graph" */
 function camelCaseToText(str: string) {
     return str.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase());
 }
 
-/** the game reads the mouse, the wheel and keys on window: the menu must not shoot or zoom */
-const stop = (e: Event) => e.stopPropagation();
-
-const isTextField = (el: EventTarget | null) =>
-    el instanceof HTMLInputElement && el.type !== "range" && el.type !== "checkbox";
-
-/** keys typed into a field (loot names, seeds) must not move the player or press binds */
-function keepTyping(e: KeyboardEvent) {
-    if (isTextField(e.target)) e.stopPropagation();
-}
-
-/**
- * A pressed button, switch or slider keeps focus, so Space, Enter or the arrows would press it
- * again while you play: once a press ends, focus goes back to the game. Fields and the pickers
- * keep it.
- */
-function releaseFocus() {
-    const el = document.activeElement;
-    if (el instanceof HTMLElement && !isTextField(el) && !el.closest(".dev-picker, .dev-picker-content")) {
-        el.blur();
-    }
-}
-
-function Chevron() {
-    return (
-        <svg class="dev-chevron" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m6 9 6 6 6-6" />
-        </svg>
-    );
-}
-
 function Folder(props: { title: string; open?: boolean; children: JSX.Element }) {
     return (
-        <Collapsible class="dev-folder" defaultOpen={props.open ?? true}>
-            <CollapsibleTrigger class="dev-folder-title">
-                {props.title}
-                <Chevron />
-            </CollapsibleTrigger>
-            <CollapsiblePanel class="dev-folder-body">{props.children}</CollapsiblePanel>
+        <Collapsible class="folder" defaultOpen={props.open ?? true}>
+            <CollapsibleTrigger>{props.title}</CollapsibleTrigger>
+            <CollapsiblePanel>{props.children}</CollapsiblePanel>
         </Collapsible>
     );
 }
 
 function SwitchRow(props: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
     return (
-        <label class="dev-row">
-            <span class="dev-label">{props.label}</span>
-            <Switch class="dev-switch" checked={props.checked} onCheckedChange={props.onChange}>
-                <SwitchThumb class="dev-switch-thumb" />
+        <label class="row">
+            {props.label}
+            <Switch checked={props.checked} onCheckedChange={props.onChange}>
+                <SwitchThumb />
             </Switch>
         </label>
     );
@@ -147,12 +117,10 @@ function NumberField(props: {
     min: number;
     max: number;
     step: number;
-    class?: string;
     onChange: (value: number) => void;
 }) {
     return (
         <NumberInput
-            class={["dev-number", props.class]}
             value={props.value}
             min={props.min}
             max={props.max}
@@ -163,7 +131,7 @@ function NumberField(props: {
             }}
         >
             <NumberInputGroup>
-                <NumberInputControl class="dev-input" aria-label={props.label} />
+                <NumberInputControl aria-label={props.label} />
             </NumberInputGroup>
         </NumberInput>
     );
@@ -179,9 +147,8 @@ function ValueTool(props: (typeof valueTools)[number]) {
                 checked={tools()[props.enabled]}
                 onChange={(on) => setTool(props.enabled, on)}
             />
-            <div class="dev-row">
+            <div class="row">
                 <Slider
-                    class="dev-slider"
                     min={props.min}
                     max={props.max}
                     step={props.step}
@@ -190,16 +157,15 @@ function ValueTool(props: (typeof valueTools)[number]) {
                         if (typeof value === "number") setTool(props.value, value);
                     }}
                 >
-                    <SliderControl class="dev-slider-control">
-                        <SliderTrack class="dev-slider-track">
-                            <SliderIndicator class="dev-slider-indicator" />
-                            <SliderThumb class="dev-slider-thumb" aria-label={props.title} />
+                    <SliderControl>
+                        <SliderTrack>
+                            <SliderIndicator />
+                            <SliderThumb aria-label={props.title} />
                         </SliderTrack>
                     </SliderControl>
                 </Slider>
                 <NumberField
                     label={props.title}
-                    class="dev-number-small"
                     value={tools()[props.value]}
                     min={props.min}
                     max={props.max}
@@ -219,7 +185,6 @@ function Picker(props: {
     value: string;
     onChange: (value: string) => void;
 }) {
-    const [field, setField] = createSignal<HTMLDivElement | null>(null);
     const selected = () => props.options.find((option) => option.value === props.value);
     return (
         <Combobox
@@ -230,29 +195,20 @@ function Picker(props: {
                 if (value !== null) props.onChange(value);
             }}
         >
-            <div ref={setField} class="dev-picker">
-                <span class="dev-icon">
-                    <Show when={selected()?.icon}>{(icon) => <img src={icon()} alt="" />}</Show>
-                </span>
-                <ComboboxInput class="dev-input" aria-label={props.label} placeholder={props.placeholder} />
-                <ComboboxTrigger class="dev-picker-trigger" aria-label={`Show ${props.label.toLowerCase()}`}>
-                    <Chevron />
-                </ComboboxTrigger>
+            <div class="picker">
+                <Show when={selected()?.icon}>{(icon) => <img class="icon" src={icon()} alt="" />}</Show>
+                <ComboboxInput aria-label={props.label} placeholder={props.placeholder} />
+                <ComboboxTrigger aria-label={`Show ${props.label.toLowerCase()}`} />
             </div>
-            <ComboboxContent class="dev-picker-content" anchor={field()} sideOffset={4}>
-                <ComboboxEmpty class="dev-picker-empty">No matches</ComboboxEmpty>
+            <ComboboxContent>
+                <ComboboxEmpty>No matches</ComboboxEmpty>
                 <ComboboxList>
                     <For each={props.options}>
                         {(option) => (
-                            <ComboboxItem
-                                class="dev-picker-item"
-                                value={option.value}
-                                label={option.label}
-                                keywords={[option.value]}
-                            >
-                                <ComboboxItemIcon class="dev-icon">
+                            <ComboboxItem value={option.value} label={option.label} keywords={[option.value]}>
+                                <ComboboxItemIcon>
                                     <Show when={option.icon}>
-                                        <img src={option.icon} alt="" loading="lazy" />
+                                        <img class="icon" src={option.icon} alt="" loading="lazy" />
                                     </Show>
                                 </ComboboxItemIcon>
                                 <ComboboxItemText />
@@ -267,12 +223,11 @@ function Picker(props: {
 
 function ToolsTab() {
     const tools = () => config.state.debugTools;
-    const request = (action: EditorAction) => devEditor()?.request(action);
     return (
         <>
             <For each={valueTools}>{(tool) => <ValueTool {...tool} />}</For>
             <Folder title="Loot">
-                <div class="dev-row">
+                <div class="row">
                     <Picker
                         label="Loot"
                         placeholder="Search loot…"
@@ -283,14 +238,14 @@ function ToolsTab() {
                             request("spawnLoot");
                         }}
                     />
-                    <Button class="dev-button" disabled={!tools().loot} onClick={() => request("spawnLoot")}>
+                    <Button data-variant="solid" disabled={!tools().loot} onClick={() => request("spawnLoot")}>
                         Spawn
                     </Button>
                 </div>
             </Folder>
             <Folder title="Map" open={false}>
-                <div class="dev-row">
-                    <span class="dev-label">Seed</span>
+                <label class="row">
+                    Seed
                     <NumberField
                         label="Map seed"
                         value={tools().mapSeed}
@@ -299,11 +254,10 @@ function ToolsTab() {
                         step={1}
                         onChange={(seed) => setTool("mapSeed", seed)}
                     />
-                </div>
-                <div class="dev-buttons">
-                    <Button class="dev-button" onClick={() => request("loadNewMap")}>Generate</Button>
+                </label>
+                <div class="row">
+                    <Button data-variant="solid" onClick={() => request("loadNewMap")}>Generate</Button>
                     <Button
-                        class="dev-button"
                         onClick={() => {
                             setTool("mapSeed", util.randomInt(1, maxSeed));
                             request("loadNewMap");
@@ -314,7 +268,7 @@ function ToolsTab() {
                 </div>
             </Folder>
             <Folder title="Role" open={false}>
-                <div class="dev-row">
+                <div class="row">
                     <Picker
                         label="Role"
                         placeholder="Search roles…"
@@ -322,7 +276,7 @@ function ToolsTab() {
                         value={tools().role}
                         onChange={(role) => setTool("role", role)}
                     />
-                    <Button class="dev-button" onClick={() => request("promoteToRole")}>Promote</Button>
+                    <Button data-variant="solid" onClick={() => request("promoteToRole")}>Promote</Button>
                 </div>
             </Folder>
             <Folder title="Toggles">
@@ -335,8 +289,8 @@ function ToolsTab() {
                         />
                     )}
                 </For>
-                <div class="dev-buttons">
-                    <Button class="dev-button" onClick={() => request("toggleLayer")}>Switch Layers</Button>
+                <div class="row">
+                    <Button onClick={() => request("toggleLayer")}>Switch Layers</Button>
                 </div>
             </Folder>
         </>
@@ -407,40 +361,23 @@ function FlagsTab(props: { configKey: FlagsKey; shape: Flags }) {
     );
 }
 
-/**
- * The editor's panel (dev builds; backquote toggles edit mode): the server cheats of
- * debug/editor.ts, and the debug renderer and HUD flags.
- */
+/** the server cheats of debug/editor.ts, and the debug renderer and HUD flags */
 function DevMenu() {
     return (
-        <Collapsible
-            class="dev-menu"
-            defaultOpen
-            onMouseDown={stop}
-            onPointerDown={stop}
-            onWheel={stop}
-            onKeyDown={keepTyping}
-            onKeyUp={keepTyping}
-            onPointerUp={releaseFocus}
-        >
-            <CollapsibleTrigger class="dev-menu-title">
-                Editor
-                <Chevron />
-            </CollapsibleTrigger>
+        <Collapsible class="dev-menu" defaultOpen>
+            <CollapsibleTrigger>Editor</CollapsibleTrigger>
             <CollapsiblePanel>
                 <Tabs defaultValue="tools">
-                    <TabsList class="dev-tabs" aria-label="Editor">
-                        <For each={tabs}>
-                            {(tab) => <TabsTab class="dev-tab" value={tab.value}>{tab.label}</TabsTab>}
-                        </For>
+                    <TabsList aria-label="Editor">
+                        <For each={tabs}>{(tab) => <TabsTab value={tab.value}>{tab.label}</TabsTab>}</For>
                     </TabsList>
-                    <TabsPanel class="dev-tab-panel" value="tools">
+                    <TabsPanel value="tools">
                         <ToolsTab />
                     </TabsPanel>
-                    <TabsPanel class="dev-tab-panel" value="render">
+                    <TabsPanel value="render">
                         <FlagsTab configKey="debugRenderer" shape={debugRendererConfig} />
                     </TabsPanel>
-                    <TabsPanel class="dev-tab-panel" value="hud">
+                    <TabsPanel value="hud">
                         <FlagsTab configKey="debugHUD" shape={debugHUDConfig} />
                     </TabsPanel>
                 </Tabs>
@@ -449,12 +386,52 @@ function DevMenu() {
     );
 }
 
-/** edit mode's overlay (dev builds): its banner and the panel */
+/** ui-sdk's own look (web.css) and the panel's theme, kept off the game's UI by a shadow root */
+const sheet = new CSSStyleSheet();
+sheet.replaceSync(webCss + devMenuCss);
+
+const isTextField = (el: EventTarget | undefined) =>
+    el instanceof HTMLInputElement && el.type !== "range" && el.type !== "checkbox";
+
+/**
+ * Builds the shadow root the panel renders in. The game reads the mouse, the wheel and keys on
+ * window, so presses on the panel stop at its host, keys typed into a field (loot names, seeds)
+ * never reach the binds, and a pressed button, switch or slider gives focus back to the game,
+ * or Space, Enter or the arrows would press it again while you play.
+ */
+function shadowHost() {
+    const host = document.createElement("div");
+    const shadow = host.attachShadow({ mode: "open" });
+    shadow.adoptedStyleSheets = [sheet];
+    const mount = document.createElement("div");
+    shadow.append(mount);
+
+    const stop = (e: Event) => e.stopPropagation();
+    for (const type of ["mousedown", "mouseup", "pointerdown", "wheel", "touchstart"]) {
+        host.addEventListener(type, stop);
+    }
+    const keepTyping = (e: Event) => {
+        if (isTextField(e.composedPath()[0])) e.stopPropagation();
+    };
+    host.addEventListener("keydown", keepTyping);
+    host.addEventListener("keyup", keepTyping);
+    host.addEventListener("pointerup", () => {
+        const el = shadow.activeElement;
+        if (el instanceof HTMLElement && !isTextField(el) && !el.closest("[data-slot^='combobox']")) el.blur();
+    });
+    return { host, mount };
+}
+
+/** edit mode's overlay (dev builds, backquote): its banner and the panel */
 export function EditorOverlay() {
+    const { host, mount } = shadowHost();
     return (
         <div id="ui-editor" style={{ display: editing() ? "block" : "none" }}>
             <div class="ui-editor-header">EDIT MODE</div>
-            <DevMenu />
+            {host}
+            <Portal mount={mount}>
+                <DevMenu />
+            </Portal>
         </div>
     );
 }
