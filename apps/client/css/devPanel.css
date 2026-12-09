@@ -1,5 +1,6 @@
-/* The editor's panel (components/DevMenu.tsx), in a shadow root on top of ui-sdk's web.css: its
- * theme, and the layout web.css leaves to the page. */
+/* The dev tools' panels (components/DevControls.tsx DevPanel): in a shadow root on top of
+ * ui-sdk's web.css, their theme and the layout web.css leaves to the page. The page places the
+ * host (game.css .dev-menu-host, building-editor/src/editor.css). */
 
 :host {
     color-scheme: dark;
@@ -12,19 +13,9 @@
     --ui-ring: hsl(177 37% 50% / 0.5);
     --ui-radius: 4px;
     --ui-font-size: 0.8125rem;
-    position: absolute;
-    top: 12px;
-    right: 12px;
 }
 
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
-    :host {
-        top: 6px;
-        right: 6px;
-    }
-}
-
-.dev-menu {
+.panel {
     width: 300px;
     max-height: calc(100vh - 24px);
     overflow-y: auto;
