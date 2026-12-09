@@ -414,8 +414,8 @@ export class Game {
         let debug: DebugRendererOpts;
         if (IS_DEV) {
             debug = this.m_config.get("debugRenderer")!;
-            dt *= this.editor.toolParams.gameSpeedEnabled
-                ? this.editor.toolParams.gameSpeed
+            dt *= this.editor.tools.gameSpeedEnabled
+                ? this.editor.tools.gameSpeed
                 : 1;
         } else {
             debug = {} as DebugRendererOpts;
@@ -1341,8 +1341,7 @@ export class Game {
                 }
 
                 if (IS_DEV) {
-                    this.editor.toolParams.mapSeed = msg.seed;
-                    this.editor.pane.refresh();
+                    this.editor.onMapLoad(msg.seed);
                 }
                 break;
             }

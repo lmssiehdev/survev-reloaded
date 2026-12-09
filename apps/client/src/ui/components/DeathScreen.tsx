@@ -10,6 +10,7 @@ import {
     type StatsScreen,
 } from "../gameView.ts";
 import { type MessageKey, t, translate } from "../i18n.ts";
+import { DevMenu } from "./DevMenu.tsx";
 
 /** "<label> " + value, the header's overview entries */
 function HeaderStat(props: { class?: string; label: string; value: string | number }) {
@@ -216,14 +217,14 @@ export function DeathScreen() {
     );
 }
 
-/** the debug editor's overlay; debug/editor.ts puts its Tweakpane in #ui-editor-top-right */
+/** the debug editor's overlay (dev builds) */
 export function EditorOverlay() {
     return (
         <div id="ui-editor" style={{ display: gameView.editor ? "block" : "none" }}>
             <div id="ui-editor-top-center">
                 <div class="ui-editor-header">EDIT MODE</div>
             </div>
-            <div id="ui-editor-top-right"></div>
+            <div id="ui-editor-top-right">{IS_DEV && <DevMenu />}</div>
         </div>
     );
 }
