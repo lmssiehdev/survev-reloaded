@@ -2340,10 +2340,6 @@ a:active {
     text-align: center;
 }
 
-.account-buttons-settings {
-    display: none;
-}
-
 /* the desktop menu under the name: a ui-sdk MenuContent in the top layer */
 .account-menu {
     background-color: rgba(0, 0, 0, 0.5);
@@ -2363,10 +2359,6 @@ a:active {
 
 .account-menu [data-slot="menu-item"][data-highlighted] {
     box-shadow: 0 0 0 2px #ffffff;
-}
-
-.account-buttons-link-account {
-    display: none;
 }
 
 .account-buttons {
@@ -6457,25 +6449,21 @@ input [type="image"]:focus {
 }
 
 /*
- * A MenuModal's elements (`modal.classes()`): shown at once while open, faded out once closed.
- * `#app` outranks the elements' own `#id { display: none }` defaults.
+ * A modal (components/Modal.tsx) shows at once while its ui-sdk Dialog is open and fades out as
+ * it closes; ui-sdk hides it after the transition. `#app` outranks the modals' own
+ * `#id { display: none }` defaults.
  */
-#app .menu-modal {
+#app .modal:is([data-open], [data-ending-style]) {
     display: block;
-    transition: opacity 200ms ease-in-out, display 200ms allow-discrete;
+    transition: opacity 200ms ease-in-out;
 }
 
-.menu-modal.closed {
-    display: none !important;
+#app .modal[data-ending-style] {
     opacity: 0;
 }
 
-#app .menu-modal.no-fade {
-    transition: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
-    #app .menu-modal {
+    #app .modal {
         transition: none;
     }
 }
