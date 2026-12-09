@@ -1,4 +1,4 @@
-import type { FxEffect, MatchFx } from "@survev/shared/defs/mapFxDefs.ts";
+import { type FxEffect, FxEffects, type MatchFx, type WeatherName } from "@survev/shared/defs/mapFxDefs.ts";
 import type { AABB } from "@survev/shared/utils/coldet.ts";
 import { collider } from "@survev/shared/utils/collider.ts";
 import { math } from "@survev/shared/utils/math.ts";
@@ -6,7 +6,7 @@ import * as PIXI from "pixi.js-legacy";
 import type { Camera } from "../camera.ts";
 import type { Map } from "../map.ts";
 import { createFalloffTexture, type FxWorld } from "./common.ts";
-import { DebugPanel, devOverrides } from "./debugPanel.ts";
+import { CycleSeconds, devOverrides, FxStats, setDevMapFx, setFxDebug } from "./fxDebug.ts";
 import { Grade } from "./grade.ts";
 import { Lights } from "./lights.ts";
 import { type Look, sampleLook } from "./look.ts";
@@ -61,7 +61,8 @@ export class MapFx {
     sway = new Sway();
     weather = new Weather("clear");
     weatherAudio: WeatherAudio | null = null;
-    panel: DebugPanel | null = null;
+    /** dev builds: the FX tab's CPU line */
+    stats = IS_DEV ? new FxStats() : null;
 
     constructor(public canvasMode: boolean) {
         this.world.addChild(this.grass);
@@ -75,18 +76,45 @@ export class MapFx {
     configure(match: MatchFx) {
         // The effects are WebGL shaders; the canvas fallback renders the plain map.
         if (this.canvasMode) return;
-        const dev = import.meta.env.DEV ? devOverrides(match) : { fx: match, panel: false };
-        const fx = dev.fx;
+        const fx = IS_DEV ? devOverrides(match) : match;
         this.enabled = new Set(fx.effects);
         this.setClock(fx.hour, fx.dayLength);
-        this.weather.setWeather(fx.weather, true);
-        if (dev.panel && !this.panel) this.panel = new DebugPanel(this);
+        this.setWeather(fx.weather, true);
+        if (IS_DEV) setDevMapFx(this);
     }
 
     setClock(hour: number, dayLength: number) {
         this.startHour = hour;
         this.dayLength = dayLength;
         this.clock = 0;
+        this.publish();
+    }
+
+    setEffect(key: FxEffect, on: boolean) {
+        if (on) this.enabled.add(key);
+        else this.enabled.delete(key);
+        this.publish();
+    }
+
+    setWeather(name: WeatherName, instant = false) {
+        this.weather.setWeather(name, instant);
+        this.publish();
+    }
+
+    /** the FX tab: a fixed hour, or a day every CycleSeconds from it */
+    setCycling(cycling: boolean) {
+        this.setClock(this.currentHour(), cycling ? CycleSeconds : 0);
+    }
+
+    /** dev builds: shows the current setup in the FX tab */
+    publish() {
+        if (!IS_DEV) return;
+        setFxDebug((s) => {
+            s.effects = FxEffects.filter((key) => this.enabled.has(key));
+            s.weather = this.weather.name;
+            s.hour = this.currentHour();
+            s.cycling = this.dayLength > 0;
+        });
     }
 
     currentHour() {
@@ -144,7 +172,7 @@ export class MapFx {
         if (this.on("light")) this.lights.update(this.pixi, camera, w, this.look);
         else this.lights.hide();
 
-        this.panel?.record(this, performance.now() - t0);
+        this.stats?.record(this, performance.now() - t0);
     }
 
     updateFilters(camera: Camera, map: Map) {
@@ -200,8 +228,7 @@ export class MapFx {
     }
 
     free() {
-        this.panel?.free();
-        this.panel = null;
+        if (IS_DEV) setDevMapFx(null);
         this.lights.free();
         this.weatherAudio?.free();
     }

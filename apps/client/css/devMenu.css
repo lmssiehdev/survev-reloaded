@@ -92,3 +92,16 @@
 [data-slot="combobox-content"] {
     max-height: min(320px, var(--available-height));
 }
+
+.value {
+    min-width: 40px;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+.stats {
+    margin: 8px 0 0;
+    color: var(--ui-muted-foreground);
+    font-family: var(--ui-font-mono);
+    font-size: 0.75rem;
+}

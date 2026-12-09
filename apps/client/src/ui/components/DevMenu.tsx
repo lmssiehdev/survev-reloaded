@@ -1,4 +1,5 @@
 import { type JSX, Portal } from "@solidjs/web";
+import { FxEffects, WeatherNames } from "@survev/shared/defs/mapFxDefs.ts";
 import { util } from "@survev/shared/utils/util.ts";
 import webCss from "@ui-sdk/core/web.css?inline";
 import { Button } from "@ui-sdk/solid/button";
@@ -15,6 +16,7 @@ import {
     ComboboxTrigger,
 } from "@ui-sdk/solid/combobox";
 import { NumberInput, NumberInputControl, NumberInputGroup } from "@ui-sdk/solid/number-input";
+import { Select, SelectContent, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/solid/slider";
 import { Switch, SwitchThumb } from "@ui-sdk/solid/switch";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
@@ -30,6 +32,7 @@ import {
     type EditorOption,
     editorRoles,
 } from "../../debug/editor.ts";
+import { devMapFx, fxDebug } from "../../fx/fxDebug.ts";
 import { editing } from "../hudLayout.ts";
 
 /** a tree of on / off flags, like the debugRenderer and debugHUD configs */
@@ -48,6 +51,7 @@ const tabs = [
     { value: "tools", label: "Tools" },
     { value: "render", label: "Render" },
     { value: "hud", label: "HUD" },
+    { value: "fx", label: "FX" },
 ] as const;
 
 const valueTools: {
@@ -134,6 +138,71 @@ function NumberField(props: {
                 <NumberInputControl aria-label={props.label} />
             </NumberInputGroup>
         </NumberInput>
+    );
+}
+
+function HourSlider(props: { value: number; onChange: (hour: number) => void }) {
+    return (
+        <Slider
+            min={0}
+            max={24}
+            step={0.1}
+            value={props.value}
+            onValueChange={(value) => {
+                if (typeof value === "number") props.onChange(value);
+            }}
+        >
+            <SliderControl>
+                <SliderTrack>
+                    <SliderIndicator />
+                    <SliderThumb aria-label="Hour" />
+                </SliderTrack>
+            </SliderControl>
+        </Slider>
+    );
+}
+
+/** the match's map effects (fx/mapFx.ts): which run, the weather and the time of day */
+function FxTab() {
+    const fx = () => devMapFx();
+    return (
+        <>
+            <Folder title="Effects">
+                <For each={FxEffects}>
+                    {(key) => (
+                        <SwitchRow
+                            label={camelCaseToText(key)}
+                            checked={fxDebug.effects.includes(key)}
+                            onChange={(on) => fx()?.setEffect(key, on)}
+                        />
+                    )}
+                </For>
+            </Folder>
+            <Folder title="Time & Weather">
+                <div class="row">
+                    Weather
+                    <Select
+                        items={[...WeatherNames]}
+                        value={fxDebug.weather}
+                        onValueChange={(value) => {
+                            const name = WeatherNames.find((w) => w === value);
+                            if (name) fx()?.setWeather(name);
+                        }}
+                    >
+                        <SelectTrigger aria-label="Weather">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent />
+                    </Select>
+                </div>
+                <SwitchRow label="Day Cycle" checked={fxDebug.cycling} onChange={(on) => fx()?.setCycling(on)} />
+                <div class="row">
+                    <HourSlider value={fxDebug.hour} onChange={(hour) => fx()?.setClock(hour, 0)} />
+                    <span class="value">{fxDebug.hour.toFixed(1)}h</span>
+                </div>
+            </Folder>
+            <p class="stats">{fxDebug.stats}</p>
+        </>
     );
 }
 
@@ -379,6 +448,9 @@ function DevMenu() {
                     </TabsPanel>
                     <TabsPanel value="hud">
                         <FlagsTab configKey="debugHUD" shape={debugHUDConfig} />
+                    </TabsPanel>
+                    <TabsPanel value="fx">
+                        <FxTab />
                     </TabsPanel>
                 </Tabs>
             </CollapsiblePanel>
