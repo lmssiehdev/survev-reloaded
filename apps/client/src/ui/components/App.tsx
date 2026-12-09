@@ -1,6 +1,8 @@
 import { render } from "@solidjs/web";
 import { For, Show } from "solid-js";
+import { accountLoadout } from "../../account.ts";
 import { config } from "../../appConfig.ts";
+import { crosshair } from "../../crosshair.ts";
 import { layout } from "../../device.ts";
 import { gameUi, gameView, px } from "../gameView.ts";
 import { editing, iosBrowserTop, iosGameStyle, small, tabletClass } from "../hudLayout.ts";
@@ -64,7 +66,11 @@ function GameArea() {
     return (
         <div
             id="game-area-wrapper"
-            style={{ display: startMenu.active ? "none" : "block" }}
+            style={{
+                display: startMenu.active ? "none" : "block",
+                cursor: crosshair.getCursor(accountLoadout().crosshair),
+                "--hud-button-cursor": crosshair.hudButtonCursor(accountLoadout().crosshair),
+            }}
             onContextMenu={(e) => e.preventDefault()}
         >
             <div id="game-touch-area"></div>

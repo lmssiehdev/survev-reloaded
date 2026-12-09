@@ -40,23 +40,9 @@ export const crosshair = {
         return getBaseURL(crosshairDef);
     },
     getCursor,
-    setElemCrosshair: function(elem: HTMLElement, crosshairDef: Crosshair) {
-        elem.style.cursor = getCursor(crosshairDef);
-    },
-    setGameCrosshair: function(crosshairDef: Crosshair) {
-        // Set game pointer
-        const gameArea = document.getElementById("game-area-wrapper");
-        if (gameArea) crosshair.setElemCrosshair(gameArea, crosshairDef);
-
-        // Adjust UI elements to use the custom crosshair as well
+    /** the HUD buttons keep a drawn crosshair, and show a pointer over a system cursor */
+    hudButtonCursor: function(crosshairDef: Crosshair) {
         const objDef = CrosshairDefs[crosshairDef.type];
-        const style = !objDef || objDef.cursor ? "pointer" : "inherit";
-        for (
-            const el of document.querySelectorAll<HTMLElement>(
-                ".ui-zoom, .ui-medical, .ui-settings-button, .ui-weapon-switch",
-            )
-        ) {
-            el.style.cursor = style;
-        }
+        return !objDef || objDef.cursor ? "pointer" : "inherit";
     },
 };

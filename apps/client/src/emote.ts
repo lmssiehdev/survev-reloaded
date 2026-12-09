@@ -156,7 +156,6 @@ export class EmoteBarn {
 
     onTouchStart!: (event: TouchEvent) => void;
     onBigmapTouchEnd!: (event: TouchEvent) => void;
-    bigmapCollision = document.getElementById("big-map-collision");
 
     // Emotes
     emoteWheelData: Record<EmoteWedge, EmoteWheelData>;
@@ -283,6 +282,7 @@ export class EmoteBarn {
             }
         };
 
+        // a tap on the big map pings there (components/GameMenu.tsx)
         this.onBigmapTouchEnd = (e) => {
             e.stopPropagation();
             this.bigmapPingPos = {
@@ -300,7 +300,6 @@ export class EmoteBarn {
             // the wheels and the emote button (components/EmoteWheel.tsx) take touches
             setEmoteTouch(true);
             setEmoteBarnRef(this);
-            this.bigmapCollision?.addEventListener("touchend", this.onBigmapTouchEnd);
             // Reset wheel
             document.addEventListener("touchstart", this.onTouchStart);
         }
@@ -519,7 +518,6 @@ export class EmoteBarn {
         if (device.touch) {
             document.removeEventListener("touchstart", this.onTouchStart);
             setEmoteBarnRef(null);
-            this.bigmapCollision?.removeEventListener("touchend", this.onBigmapTouchEnd);
         }
         this.init();
     }

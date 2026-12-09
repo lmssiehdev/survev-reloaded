@@ -2,6 +2,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
 import { For } from "solid-js";
 import { config } from "../../appConfig.ts";
 import { device, layout } from "../../device.ts";
+import { emoteBarnRef } from "../emoteWheel.ts";
 import { type GameTab, gameTabs, gameUi, gameView, px } from "../gameView.ts";
 import { small } from "../hudLayout.ts";
 import { type MessageKey, t } from "../i18n.ts";
@@ -143,6 +144,7 @@ export function GameMenu() {
                 <div
                     id="big-map-collision"
                     style={device.touch ? { width: px(layout.height), height: px(layout.width) } : undefined}
+                    onTouchEnd={(e) => emoteBarnRef()?.onBigmapTouchEnd(e)}
                 >
                 </div>
                 <div
