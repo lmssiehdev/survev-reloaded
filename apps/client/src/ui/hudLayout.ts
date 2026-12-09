@@ -1,3 +1,4 @@
+import { config } from "../appConfig.ts";
 import { device, layout } from "../device.ts";
 
 /**
@@ -29,6 +30,9 @@ export function iosGameStyle() {
     if (device.tablet) return { height: "100%" };
     return { height: layout.landscape ? "86%" : "82%" };
 }
+
+/** edit mode (dev builds, backquote): the editor hides the leaderboard, the inventory column and the kill leader */
+export const editing = () => IS_DEV && config.state.debugTools.enabled;
 
 /** the top HUD rows clear the iOS browser's address bar */
 export const iosBrowserTop = device.os == "ios" && device.model != "iphonex" && !(standalone && !device.tablet)

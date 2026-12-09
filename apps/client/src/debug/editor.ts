@@ -6,7 +6,6 @@ import type { ConfigManager, debugToolsConfig } from "../config.ts";
 import { helpers } from "../helpers.ts";
 import { type InputHandler, Key } from "../input.ts";
 import { controller } from "../ui/controller.ts";
-import { setGameView } from "../ui/gameView.ts";
 
 export type DebugTools = typeof debugToolsConfig;
 
@@ -66,19 +65,23 @@ const noActions = (): EditorActions => ({
  * The settings live in the `debugTools` config; the menu is components/DevMenu.tsx.
  */
 export class Editor {
-    enabled = false;
     sendMsg = false;
     actions = noActions();
 
     constructor(readonly config: ConfigManager) {
         // a role is picked for this session only
         this.config.set("debugTools", { ...this.tools, role: "" });
-        this.setEnabled(this.tools.enabled);
+        this.sendMsg = this.enabled;
         setDevEditor(this);
     }
 
     get tools(): DebugTools {
         return this.config.get("debugTools")!;
+    }
+
+    /** edit mode; the views follow config.state (ui/hudLayout.ts `editing`) */
+    get enabled() {
+        return this.tools.enabled;
     }
 
     /** changes a setting and sends it to the server */
@@ -99,23 +102,8 @@ export class Editor {
     }
 
     setEnabled(enabled: boolean) {
-        this.enabled = enabled;
-        if (enabled) this.sendMsg = true;
         this.config.set("debugTools", { ...this.tools, enabled });
-
-        // the overlay and the kill leader: components/GameHud.tsx
-        setGameView((v) => {
-            v.editor = enabled;
-        });
-        this.setHudDisplay();
-    }
-
-    /** the leaderboard and the inventory column hide while editing (ui2.ts / touch.ts set them too) */
-    setHudDisplay() {
-        for (const id of ["ui-leaderboard-wrapper", "ui-right-center"]) {
-            const el = document.getElementById(id);
-            if (el) el.style.display = this.enabled ? "none" : "block";
-        }
+        if (enabled) this.sendMsg = true;
     }
 
     m_update(input: InputHandler) {
@@ -124,8 +112,6 @@ export class Editor {
         if (input.keyPressed(Key.Minus)) zoom += 8;
         zoom = math.clamp(zoom, 1, 255);
         if (zoom !== this.tools.zoom) this.setTool("zoom", zoom);
-
-        this.setHudDisplay();
     }
 
     getMsg() {

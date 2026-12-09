@@ -1,9 +1,8 @@
 import { For, Show } from "solid-js";
 import { layout } from "../../device.ts";
 import { gameUi, gameView, humanizeTime, type LocalStatsView, px } from "../gameView.ts";
-import { iosBrowserTop, small, tabletClass, tabletLandscape } from "../hudLayout.ts";
+import { editing, iosBrowserTop, small, tabletClass, tabletLandscape } from "../hudLayout.ts";
 import { type MessageKey, t, translate } from "../i18n.ts";
-import { DeathScreen, EditorOverlay } from "./DeathScreen.tsx";
 import { GameMenu } from "./GameMenu.tsx";
 
 /** the game reads mouse buttons on window: clicks on the HUD must not shoot */
@@ -249,7 +248,7 @@ export function MapPanel() {
             </div>
             <div
                 id="ui-kill-leader-container"
-                style={{ display: shown(gameView.killLeaderEnabled && !gameView.editor) }}
+                style={{ display: shown(gameView.killLeaderEnabled && !editing()) }}
             >
                 <div
                     id="ui-kill-leader-wrapper"
@@ -270,7 +269,7 @@ export function MapPanel() {
 
 export function Leaderboard() {
     return (
-        <div id="ui-leaderboard-wrapper" style={{ display: small() ? "none" : "block" }}>
+        <div id="ui-leaderboard-wrapper" style={{ display: small() || editing() ? "none" : "block" }}>
             <div id="ui-leaderboard" class="js-ui-hud-show">
                 <div
                     id="ui-leaderboard-alive"

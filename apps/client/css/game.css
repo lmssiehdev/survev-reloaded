@@ -3165,24 +3165,22 @@ span.ui-stats-header-value {
 /* *
  * editor
  */
-#ui-editor-top-center {
+.ui-editor-header {
     position: absolute;
-    color: #ffffff;
-    top: 0%;
+    top: 0;
     left: 50%;
-    transform: translateX(-50%);
-}
-
-#ui-editor-top-right {
-    position: absolute;
+    padding: 8px;
+    translate: -50% 0;
     color: #ffffff;
     font-size: 16px;
-    top: 12px;
-    right: 12px;
+    font-weight: bold;
 }
 
 /* the editor's panel: components/DevMenu.tsx */
 .dev-menu {
+    position: absolute;
+    top: 12px;
+    right: 12px;
     --dev-accent: hsl(177, 37%, 50%);
     --dev-accent-hover: hsl(177, 37%, 40%);
     --dev-field: hsla(0, 0%, 100%, 0.1);
@@ -3506,13 +3504,6 @@ span.ui-stats-header-value {
 .dev-picker-empty {
     padding: 6px;
     opacity: 0.6;
-}
-
-.ui-editor-header {
-    text-align: center;
-    font-weight: bold;
-    font-size: 16px;
-    padding: 8px;
 }
 
 /*
@@ -5301,46 +5292,9 @@ span.ui-stats-header-value {
     /* *
      * editor
      */
-    #ui-editor-top-center {
-        position: absolute;
-        color: #ffffff;
-        top: 0%;
-        left: 50%;
-        transform: translateX(-50%);
-    }
-
-    #ui-editor-top-right {
-        position: absolute;
-        color: #ffffff;
-        font-size: 16px;
+    .dev-menu {
         top: 6px;
         right: 6px;
-    }
-
-    .ui-editor-header {
-        text-align: center;
-        font-weight: bold;
-        font-size: 16px;
-        padding: 8px;
-    }
-
-    .ui-editor-info {
-        background: rgba(0, 0, 0, 0.4);
-        border-radius: 5px;
-        font-size: 36px;
-        margin-bottom: 8px;
-        padding: 8px;
-    }
-
-    .ui-editor-list {
-        margin: 0px;
-        padding: 0px;
-        list-style: none;
-    }
-
-    .ui-editor-list li div {
-        font-family: "Phantom Guardians", sans-serif;
-        font-size: 14px;
     }
 
     /*

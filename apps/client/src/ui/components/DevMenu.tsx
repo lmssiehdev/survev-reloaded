@@ -28,6 +28,7 @@ import {
     type EditorOption,
     editorRoles,
 } from "../../debug/editor.ts";
+import { editing } from "../hudLayout.ts";
 
 /** a tree of on / off flags, like the debugRenderer and debugHUD configs */
 interface Flags {
@@ -410,7 +411,7 @@ function FlagsTab(props: { configKey: FlagsKey; shape: Flags }) {
  * The editor's panel (dev builds; backquote toggles edit mode): the server cheats of
  * debug/editor.ts, and the debug renderer and HUD flags.
  */
-export function DevMenu() {
+function DevMenu() {
     return (
         <Collapsible
             class="dev-menu"
@@ -445,5 +446,15 @@ export function DevMenu() {
                 </Tabs>
             </CollapsiblePanel>
         </Collapsible>
+    );
+}
+
+/** edit mode's overlay (dev builds): its banner and the panel */
+export function EditorOverlay() {
+    return (
+        <div id="ui-editor" style={{ display: editing() ? "block" : "none" }}>
+            <div class="ui-editor-header">EDIT MODE</div>
+            <DevMenu />
+        </div>
     );
 }
