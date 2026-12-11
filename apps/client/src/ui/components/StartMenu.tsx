@@ -643,35 +643,6 @@ export function StartMainCenter() {
                 <div id="left-column" class="menu-column">
                     <div id="left-block" style={{ display: !layout.landscape && team.active ? "none" : "block" }}>
                     </div>
-                    <div id="social-share-block-wrapper">
-                        <div
-                            id="social-share-block"
-                            class="menu-block"
-                            style={{ display: team.active || startMenu.teamLinkOpen ? "none" : "block" }}
-                        >
-                            <div class="btn-social-wrapper">
-                                <a
-                                    href="https://discord.gg/75RAK3p3K2"
-                                    target="_blank"
-                                    class="btn-social btn-darken btn-discord"
-                                >
-                                </a>{" "}
-                                <a
-                                    href="https://ko-fi.com/survev"
-                                    target="_blank"
-                                    style={{ display: "none" }}
-                                    class="btn-social btn-darken btn-kofi"
-                                >
-                                </a>{" "}
-                                <a
-                                    href="https://survev.wiki.gg/"
-                                    target="_blank"
-                                    class="btn-social btn-darken btn-wiki"
-                                >
-                                </a>
-                            </div>
-                        </div>
-                    </div>
                 </div>
                 <StartMenuColumn />
                 <TeamMenuColumn />
@@ -686,14 +657,6 @@ export function StartTopLeft() {
     return (
         <div id="start-top-left" class={["fade", { faded: hamburgerModal.isOpen() }]}>
             <div id="btn-hamburger" class="icon-hamburger" onClick={stop(() => hamburgerModal.show())}></div>
-            <a
-                id="btn-discord-top-right"
-                style={{ display: "none" }}
-                href="https://discord.gg/75RAK3p3K2"
-                target="_blank"
-                class="btn-social btn-darken btn-discord"
-            >
-            </a>
             <div id="start-top-left-desktop">
                 <div id="featured-streamers" style={{ visibility: startMenu.streamers.length ? "visible" : "hidden" }}>
                     <div class="streaming-header">

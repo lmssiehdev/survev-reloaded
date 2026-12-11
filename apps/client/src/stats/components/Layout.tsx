@@ -105,22 +105,7 @@ function Footer() {
         <div id="footer" class="footer">
             <div class="container">
                 <div class="row">
-                    <div id="footer-copyright" class="col-lg-8 col-12">© 2025 survev.io.</div>
-                    <div class="col-lg-4 col-12">
-                        <div id="footer-social-links">
-                            {/* inline-block icons: the spaces between them are part of the layout */}
-                            <a
-                                href="https://discord.gg/75RAK3p3K2"
-                                target="_blank"
-                                class="btn-social btn-darken btn-discord"
-                            >
-                            </a>{" "}
-                            <a href="https://ko-fi.com/survev" target="_blank" class="btn-social btn-darken btn-kofi">
-                            </a>{" "}
-                            <a href="https://survev.wiki.gg/" target="_blank" class="btn-social btn-darken btn-wiki">
-                            </a>
-                        </div>
-                    </div>
+                    <div id="footer-copyright" class="col-12">© 2025 survev.io.</div>
                 </div>
             </div>
         </div>

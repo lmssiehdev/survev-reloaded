@@ -302,90 +302,6 @@ a:active {
     }
 }
 
-#social-share-block {
-    margin-right: 30px;
-    margin-top: 10px;
-    padding: 4px;
-    padding-top: 10px;
-    width: 300px;
-}
-
-.btn-social-wrapper {
-    width: 100%;
-    text-align: center;
-}
-
-.btn-social {
-    display: inline-block;
-    background-size: 40px;
-    height: 42px;
-    width: 40px;
-    margin: auto;
-    margin-left: 6px;
-    margin-right: 6px;
-    box-sizing: border-box;
-    font-size: large;
-    text-align: center;
-    border: 0;
-    cursor: pointer;
-    border-radius: 12px;
-    -moz-border-radius: 12px;
-    -webkit-border-radius: 12px;
-}
-
-#btn-discord-top-right {
-    margin-top: 7px;
-    margin-left: -3px;
-}
-
-.btn-twitter {
-    background-image: url(/img/icon_twitter.png);
-    background-color: #1da1f2;
-    box-shadow: inset 0 -4px #1a78b2;
-}
-
-.btn-facebook {
-    background-image: url(/img/icon_facebook.png);
-    background-color: #3b579d;
-    box-shadow: inset 0 -4px #253763;
-}
-
-.btn-reddit {
-    background-image: url(/img/icon_reddit.png);
-    background-color: #b0502c;
-    box-shadow: inset 0 -4px #982900;
-}
-
-.btn-discord {
-    background-image: url(/img/icon_discord_sm.png);
-    background-color: #7289da;
-    box-shadow: inset 0 -4px #46558a;
-}
-
-.btn-youtube {
-    background-image: url(/img/icon_youtube.png);
-    background-color: red;
-    box-shadow: inset 0 -4px #8e0000;
-}
-
-.btn-instagram {
-    background-image: url(/img/icon_instagram.png);
-    background-color: #d93175;
-    box-shadow: inset 0 -4px #9b2354;
-}
-
-.btn-kofi {
-    background-image: url(/img/icon_kofi.png);
-    background-color: #ff6433;
-    box-shadow: inset 0 -4px #be4926;
-}
-
-.btn-wiki {
-    background-image: url(/img/icon_wiki.svg);
-    background-color: #ff1985;
-    box-shadow: inset 0 -4px #cd146d;
-}
-
 .btn-darken:hover, .btn-darken:active {
     color: inherit;
     filter: brightness(80%);
@@ -396,18 +312,6 @@ a:active {
     color: inherit;
     opacity: 0.75;
     transition: all 0.25s ease;
-}
-
-#social-share-wrapper {
-    margin-top: 8px;
-    height: 18px;
-    width: 100%;
-    text-align: center;
-}
-
-.social-share-item {
-    display: inline-flex;
-    vertical-align: bottom;
 }
 
 #start-menu {
@@ -2413,40 +2317,10 @@ a:active {
     left: 135%;
 }
 
-.btn-login-facebook {
-    background-color: #3b579d;
-    border-bottom: 2px solid #253763;
-    box-shadow: inset 0 -2px #253763;
-}
-
 .btn-login-mock {
     background-color: #3b579d;
     border-bottom: 2px solid #253763;
     box-shadow: inset 0 -2px #253763;
-}
-
-.btn-login-facebook > .login-button-name > .icon {
-    background-image: url(/img/icon_facebook_reverse.png);
-}
-
-.btn-login-google {
-    background: #ea4335;
-    border-bottom: 2px solid #af3228;
-    box-shadow: inset 0 -2px #af3228;
-}
-
-.btn-login-google > .login-button-name > .icon {
-    background-image: url(/img/icon_google.png);
-}
-
-.btn-login-twitch {
-    background-color: #6441a4;
-    border-bottom: 2px solid #3f2868;
-    box-shadow: inset 0 -2px #3f2868;
-}
-
-.btn-login-twitch > .login-button-name > .icon {
-    background-image: url(/img/icon_twitch.png);
 }
 
 .btn-login-discord {
@@ -4831,55 +4705,10 @@ input [type="image"]:focus {
     }
 }
 
-.btn-social-unlock {
-    position: relative;
-    top: 8px;
-    padding-left: 12px;
-    padding-right: 40px;
-    text-decoration: none;
-    font-weight: 400;
-    color: #ffffff;
-    background-repeat: no-repeat;
-    background-size: 36px;
-    background-position: right 2px bottom 4px;
-}
-
-@media (max-width: 850px), (max-width: 900px) and (min-resolution: 3dppx) {
-    .btn-social-unlock {
-        background-size: 24px;
-        padding-right: 32px;
-    }
-}
-
-.btn-social-unlocked {
-    background-image: url(/img/gui/checked.svg);
-    opacity: 0.5;
-}
-
-#btn-facebook-like-unlock {
-    color: #ffffff;
-}
-
-#btn-twitter-follow-unlock {
-    color: #ffffff;
-}
-
-#btn-youtube-subscribe-unlock {
-    color: #ffffff;
-}
-
-#btn-instagram-follow-unlock {
-    color: #ffffff;
-}
-
 #btn-delete-items {
     background-color: #333333;
     box-shadow: inset 0 -4px #111111;
     color: #ffffff;
-}
-
-.customize-social-unlock {
-    display: none;
 }
 
 #customize-delete-items {
@@ -5229,82 +5058,10 @@ input [type="image"]:focus {
         color: #7cfc00;
     }
 
-    #social-share-block {
-        width: 200px;
-        padding: 12px 12px 6px;
-        margin-left: 18px;
-        margin-top: 16px;
-    }
-
-    .btn-social-wrapper {
-        width: 100%;
-        text-align: center;
-    }
-
-    .btn-social {
-        display: inline-block;
-        background-size: 44px;
-        height: 46px;
-        width: 44px;
-        margin: auto;
-        margin-left: 8px;
-        margin-right: 8px;
-        box-sizing: border-box;
-        font-size: large;
-        text-align: center;
-        border: 0;
-        cursor: pointer;
-        border-radius: 12px;
-        -moz-border-radius: 12px;
-        -webkit-border-radius: 12px;
-    }
-
-    .btn-twitter {
-        background-image: url(/img/icon_twitter.png);
-        background-color: #1da1f2;
-        box-shadow: inset 0 -4px #1a78b2;
-    }
-
-    .btn-facebook {
-        background-image: url(/img/icon_facebook.png);
-        background-color: #3b579d;
-        box-shadow: inset 0 -4px #253763;
-    }
-
-    .btn-reddit {
-        background-image: url(/img/icon_reddit.png);
-        background-color: #b0502c;
-        box-shadow: inset 0 -4px #982900;
-    }
-
-    .btn-discord {
-        background-image: url(/img/icon_discord_sm.png);
-        background-color: #7289da;
-        box-shadow: inset 0 -4px #46558a;
-    }
-
-    .btn-youtube {
-        background-image: url(/img/icon_youtube.png);
-        background-color: red;
-        box-shadow: inset 0 -4px #8e0000;
-    }
-
     .btn-darken:hover, .btn-darken:active {
         color: inherit;
         filter: brightness(80%);
         transition: all 0.25s ease;
-    }
-
-    #social-share-wrapper {
-        margin-top: 8px;
-        height: 18px;
-        width: 100%;
-        text-align: center;
-    }
-
-    .social-share-item {
-        display: inline-flex;
-        vertical-align: bottom;
     }
 
     #pass-unlock-tooltip {
@@ -5788,7 +5545,6 @@ input [type="image"]:focus {
     #btn-more,
     #ui-leaderboard-wrapper,
     #start-top-left-desktop,
-    #social-share-block-wrapper,
     #start-bottom-right,
     #start-bottom-middle,
     #modal-settings-high-res,
