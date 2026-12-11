@@ -12,7 +12,6 @@ import { t, translate } from "../i18n.ts";
 import { type PassPanelProps, passView, type QuestView } from "../passView.ts";
 import { profileUi } from "../profile.ts";
 import { startMenu } from "../startMenu.ts";
-import { RightColumnToggle } from "./StartMenu.tsx";
 
 const QUEST_SLOTS = [0, 1];
 
@@ -130,9 +129,6 @@ export function PassPanel(props: PassPanelProps) {
 
     return (
         <>
-            <RightColumnToggle class="news-toggle">
-                <div class="account-alert" style={{ display: startMenu.newsUnread ? "block" : "none" }} />
-            </RightColumnToggle>
             <div
                 id="pass-loading"
                 class="pass-column menu-block"
