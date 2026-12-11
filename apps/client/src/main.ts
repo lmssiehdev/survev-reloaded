@@ -26,7 +26,6 @@ import { SiteInfo } from "./siteInfo.ts";
 import { teamCodeFromPath } from "./teamLink.ts";
 import { notificationModal, showIpBan, showNotification, showRefresh } from "./ui/appModals.ts";
 import { mountApp } from "./ui/components/App.tsx";
-import { currentNewsTime } from "./ui/components/StartMenu.tsx";
 import { LoadoutMenu } from "./ui/loadoutMenu.ts";
 import { Localization } from "./ui/localization.ts";
 import Menu from "./ui/menu.ts";
@@ -116,17 +115,11 @@ export class Application {
                 this.siteInfo.updatePageFromInfo();
                 this.pingTest.setRegions(this.siteInfo.info.regions ?? {});
                 this.startPingTest();
-                this.updateLoginSupport();
                 this.profileUi.updateLoginSupport();
                 this.account.initLogin();
             });
             this.account.init();
 
-            this.updateLoginSupport();
-            const lastSeenNewsTime = this.config.get("lastNewsTimestamp")!;
-            setStartMenu((m) => {
-                m.newsUnread = currentNewsTime > lastSeenNewsTime;
-            });
             this.setDOMFromConfig();
             this.setAppActive(true);
             const domCanvas = document.querySelector<HTMLCanvasElement>("#cvs")!;
@@ -251,23 +244,6 @@ export class Application {
             this.loadoutDisplay.resize();
         }
         this.refreshUi();
-    }
-
-    /** hide pass and show news if login is unsupported, again once site_info says which logins the API has */
-    updateLoginSupport() {
-        setStartMenu((m) => {
-            m.newsDisplayed = !api.anyLoginSupported();
-        });
-    }
-
-    /** the right column's pass / news switch; opening the news marks it read */
-    toggleNews() {
-        const showNews = !startMenu.newsDisplayed;
-        if (showNews) this.config.set("lastNewsTimestamp", currentNewsTime);
-        setStartMenu((m) => {
-            m.newsDisplayed = showNews;
-            if (showNews) m.newsUnread = false;
-        });
     }
 
     openTeamLink() {

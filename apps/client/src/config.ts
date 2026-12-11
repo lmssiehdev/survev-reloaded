@@ -126,7 +126,6 @@ const defaultConfig = {
     loadout: loadout.defaultLoadout(),
     perkModeRole: "",
 
-    lastNewsTimestamp: 0,
     totalGamesPlayed: 0,
     promptAppRate: true,
 

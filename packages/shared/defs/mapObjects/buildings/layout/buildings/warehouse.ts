@@ -218,6 +218,7 @@ export const Warehouse03 = defineBuilding({
 }, {
     warehouse_03: {},
     warehouse_03sv: { slots: { "case_08": "case_08sv" } },
+    warehouse_03d: { slots: { "case_08": "case_08d" } },
     warehouse_03x: {
         slots: { "crate_03": pick({ crate_03: 3, crate_03x: 1 }) },
         ceilingImgs: [

@@ -52,9 +52,6 @@ export const [startMenu, setStartMenu] = createStore({
     teamLinkOpen: false,
     teamLink: "",
     teamLinkWarning: false,
-    /** the right column shows news instead of the pass */
-    newsDisplayed: false,
-    newsUnread: false,
 });
 
 /** the team room as the team menu shows it; TeamMenu writes it */

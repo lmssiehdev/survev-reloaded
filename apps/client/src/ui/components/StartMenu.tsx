@@ -6,7 +6,6 @@ import { device, layout } from "../../device.ts";
 import { helpers } from "../../helpers.ts";
 import { hamburgerModal, keybindModal, settingsModal } from "../appModals.ts";
 import { t, translate } from "../i18n.ts";
-import newsHtml from "../news.html?raw";
 import { passPanel } from "../passView.ts";
 import { profile, profileUi } from "../profile.ts";
 import {
@@ -23,9 +22,6 @@ import { showToast } from "../toast.ts";
 import { MenuSelect } from "./Controls.tsx";
 import { PassPanel } from "./PassPanel.tsx";
 import { LanguageSelect } from "./SettingsModal.tsx";
-
-/** the newest news entry's date; newer than the config's lastNewsTimestamp lights the news button */
-export const currentNewsTime = new Date(/data-date="([^"]+)"/.exec(newsHtml)?.[1] ?? 0).getTime();
 
 const stop = (fn: () => void) => (e: MouseEvent) => {
     e.preventDefault();
@@ -607,42 +603,18 @@ function TeamLink() {
     );
 }
 
-/** pass / news switch: the button on the news side (the pass side's is in PassPanel.tsx) */
-export function RightColumnToggle(props: { class: string; children?: JSX.Element }) {
-    return (
-        <div
-            class={`right-column-toggle ${props.class}`}
-            style={{ display: profile.loginSupported ? undefined : "none" }}
-            onClick={() => app()?.toggleNews()}
-        >
-            {props.children}
-        </div>
-    );
-}
-
 function RightColumn() {
     return (
         <div
             id="right-column"
             class="menu-column"
-            style={{ display: team.active || startMenu.teamLinkOpen ? "none" : "block" }}
+            // the pass needs an account, so the column is empty without a login provider
+            style={{
+                display: team.active || startMenu.teamLinkOpen || !profile.loginSupported ? "none" : "block",
+            }}
         >
-            <div
-                id="pass-wrapper"
-                class={["fade", { faded: startMenu.newsDisplayed }]}
-                style={{ "--fade": "250ms" }}
-            >
+            <div id="pass-wrapper">
                 <Show when={passPanel()} keyed>{(panel) => <PassPanel {...panel} />}</Show>
-            </div>
-            <div
-                id="news-wrapper"
-                class={["fade", { faded: !startMenu.newsDisplayed }]}
-                style={{ "--fade": "250ms" }}
-            >
-                <RightColumnToggle class="pass-toggle" />
-                <div id="news-block" class="menu-block">
-                    <div id="news" innerHTML={newsHtml}></div>
-                </div>
             </div>
         </div>
     );
