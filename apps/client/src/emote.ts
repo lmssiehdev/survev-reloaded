@@ -209,7 +209,6 @@ export class EmoteBarn {
     newEmotes: Array<{ type: string; pos: Vec2 }> = [];
     emoteLoadout: string[] = [];
     unlockTypes = {};
-    socialUnlocked = false;
 
     emoteWheelSelectors!: Array<
         {
