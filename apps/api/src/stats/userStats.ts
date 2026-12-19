@@ -89,9 +89,9 @@ async function userStatsSqlQuery(
             username: users.username,
             banned: users.banned,
             player_icon: sql`JSON_EXTRACT_PATH(ANY_VALUE(${users.loadout}), 'player_icon')`,
-            games: sql`COALESCE(SUM("mode_stats".games), 0)`,
-            wins: sql`COALESCE(SUM("mode_stats".wins), 0)`,
-            kills: sql`COALESCE(SUM("mode_stats".kills), 0)`,
+            games: sql`COALESCE(SUM("mode_stats".games), 0)`.mapWith(Number),
+            wins: sql`COALESCE(SUM("mode_stats".wins), 0)`.mapWith(Number),
+            kills: sql`COALESCE(SUM("mode_stats".kills), 0)`.mapWith(Number),
             kpg: sql`COALESCE(ROUND(SUM("mode_stats".kills) * 1.0 / NULLIF(SUM("mode_stats".games), 0), 1), 0)`,
             modes: sql`
         COALESCE(JSON_AGG(

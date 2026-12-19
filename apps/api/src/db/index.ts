@@ -1,18 +1,9 @@
-import { getLogger } from "@survev/logger/index.ts";
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle } from "drizzle-orm/postgres";
 import { env } from "../env.ts";
 import { relations } from "./relations.ts";
 
-const logger = getLogger(["api", "db"]);
-
-// postgres.js connects lazily, on the first query
-const client = postgres(env.DATABASE_URL, {
-    idle_timeout: 60,
-    onnotice: (notice) => logger.info("db.notice", { notice: notice.message }),
-});
-
+// Drizzle's own Postgres driver, bundled in drizzle-orm; connects lazily, on the first query
 export const db = drizzle({
-    client,
+    connection: { url: env.DATABASE_URL, idleTimeoutMillis: 60_000 },
     relations,
 });

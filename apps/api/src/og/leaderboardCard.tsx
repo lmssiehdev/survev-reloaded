@@ -36,8 +36,7 @@ export function leaderboardCard(props: { rows: LeaderboardResponse[]; params: Le
                 <div style={{ display: "flex", flexDirection: "column" }}>
                     {rows.slice(0, 5).map((row, i) => {
                         const name = "usernames" in row ? row.usernames.join(" + ") : row.username;
-                        // SUM() comes back from postgres as a string, whatever the query's type says
-                        const value = Number(row.val);
+                        const value = row.val;
                         const size = i ? 36 : 52;
                         return (
                             <div
