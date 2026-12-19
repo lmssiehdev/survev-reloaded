@@ -28,7 +28,7 @@ import {
 import * as net from "@survev/shared/net/net.ts";
 import { ObjectType } from "@survev/shared/net/objectSerializeFns.ts";
 import { validateUserName } from "@survev/shared/utils/badWords.ts";
-import { type Circle, coldet } from "@survev/shared/utils/coldet.ts";
+import { type Circle, coldet, type Collider } from "@survev/shared/utils/coldet.ts";
 import { collider } from "@survev/shared/utils/collider.ts";
 import { math } from "@survev/shared/utils/math.ts";
 import { assert, util } from "@survev/shared/utils/util.ts";
@@ -72,7 +72,7 @@ type FabricateThrowable = keyof typeof PerkProperties["fabricate"]["weights"];
 // re-enters itself; SCRATCH_MOVE_IN_USE catches that in dev builds.
 const SCRATCH_MOVE_CIRCLE = collider.createCircle(v2.create(0, 0), 0);
 const SCRATCH_MOVE_NEARBY: GameObject[] = [];
-const SCRATCH_MOVE_COLLIDING: Obstacle[] = [];
+const SCRATCH_MOVE_COLLIDING: Collider[] = [];
 let SCRATCH_MOVE_IN_USE = false;
 const ZERO = v2.create(0, 0);
 
@@ -1987,8 +1987,13 @@ export class Player extends BaseGameObject {
         circle.rad = GameConfig.player.maxVisualRadius * this.scale + this.speed * dt;
         const objs = this.game.grid.intersectCollider(circle, SCRATCH_MOVE_NEARBY);
 
-        // the obstacle filter can't change between steps, so it runs once (same obstacles, same order)
+        // The movement vector has length at most one. A circle expanded by the full
+        // travel distance (plus rounding slack) covers every step until the first hit.
+        // Keep all candidates in order: resolving a hit can push us outside that circle.
         const colliding = SCRATCH_MOVE_COLLIDING;
+        const rad = this.rad;
+        const reach = rad + this.speed * dt + 0.001;
+        let mayCollide = steps === 1; // a single step is cheaper to check directly
         for (let j = 0; j < objs.length && !this.debug.noClip; j++) {
             const obj = objs[j];
             if (obj.__type !== ObjectType.Obstacle) continue;
@@ -1996,14 +2001,21 @@ export class Player extends BaseGameObject {
             if (obj.dead) continue;
             if (!util.sameLayer(obj.layer, this.layer)) continue;
             if (obj.isTree && hasTreeClimbing) continue;
-            colliding.push(obj);
+            const col = obj.collider;
+            colliding.push(col);
+            if (!mayCollide) {
+                mayCollide = col.type === collider.Type.Circle
+                    ? coldet.testCircleCircle(this.pos, reach, col.pos, col.rad)
+                    : coldet.testCircleAabb(this.pos, reach, col.min, col.max);
+            }
         }
 
+        const count = mayCollide ? colliding.length : 0;
         for (let i = 0; i < steps; i++) {
             v2.addScaledInPlace(this.pos, movement, speedToAdd);
 
-            for (let j = 0; j < colliding.length; j++) {
-                const collision = collider.intersectCircle(colliding[j].collider, this.pos, this.rad);
+            for (let j = 0; j < count; j++) {
+                const collision = collider.intersectCircle(colliding[j], this.pos, rad);
                 if (collision) {
                     v2.addScaledInPlace(this.pos, collision.dir, collision.pen + 0.001);
                 }
