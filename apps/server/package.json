@@ -20,6 +20,6 @@
   },
   "devDependencies": {
     "@survev/api": "workspace:*",
-    "@types/bun": "^1.4.3"
+    "@types/bun": "^1.5.0"
   }
 }

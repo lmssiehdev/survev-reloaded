@@ -2,10 +2,13 @@ import { GameHandle, GamePool } from "@survev/game/gamePool.ts";
 import type { ProcessMsg } from "@survev/game/ipcTypes.ts";
 import { getLogger } from "@survev/logger/index.ts";
 import { type ChildProcess, fork } from "node:child_process";
+import { existsSync } from "node:fs";
 import { env } from "../env.ts";
 
-// run the source in dev, the bundled build in production
-const procFile = import.meta.filename.endsWith(".ts") ? "src/game/gameProcess.ts" : "dist/gameProcess.js";
+// The normal build cleans dist, so only an explicit AOT build has a native worker.
+const source = import.meta.filename.endsWith(".ts");
+const useAot = !source && existsSync("dist/gameProcess.aot");
+const procFile = source ? "src/game/gameProcess.ts" : useAot ? "dist/gameProcess.aot" : "dist/gameProcess.js";
 
 /** a child process running a GameRunner, players connect to it on its own port */
 export class GameProcess extends GameHandle {
@@ -22,7 +25,7 @@ export class GameProcess extends GameHandle {
         this.process = fork(procFile, [port.toString()], {
             serialization: "advanced",
             // don't inherit the parent's runtime flags
-            execArgv: [],
+            execArgv: useAot ? ["--aot-program-file"] : [],
         });
     }
 

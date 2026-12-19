@@ -27,7 +27,7 @@
     "@survev/config": "workspace:*",
     "@solidjs/vite-plugin": "3.0.1",
     "@tweakpane/core": "^2.0.5",
-    "@types/bun": "^1.4.3",
+    "@types/bun": "^1.5.0",
     "@types/svg-parser": "^2.0.6",
     "canvas": "^3.2.3",
     "codefend": "^3.2.0",

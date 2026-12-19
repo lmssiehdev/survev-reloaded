@@ -67,6 +67,20 @@ git pull && docker compose up -d --build && docker image prune -f
 
 The Discord bot is optional: set its `DISCORD_*` variables, then `docker compose --profile bot up -d`.
 
+### Optional native game workers
+
+Bun 1.5 can compile the per-match worker ahead of time to reduce startup time and memory use.
+The compiler is experimental. Try it on staging and check tick times under load before rolling it out.
+
+```sh
+docker compose build --build-arg GAME_AOT=true game
+docker compose up -d --no-build game
+```
+
+A normal rebuild restores the JavaScript worker. Outside Docker, use `bun run build:game:aot`
+and start the server with the same Bun version and platform that built it. Run `bun run build:game`
+to switch back.
+
 ## Logging
 
 Every server app logs structured JSON (`LOG_FORMAT=json`, the default in production) to stdout, and ships the same records to [Axiom](https://axiom.co) when it is configured.

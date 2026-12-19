@@ -77,7 +77,7 @@ function checkNode(node: svgParser.ElementNode): void {
             break;
         }
         case "image":
-            expect.fail("Embedded image tag");
+            expect().fail("Embedded image tag");
     }
 
     for (const child of node.children) {
