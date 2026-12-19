@@ -18,7 +18,7 @@
     "build": "bun run build:api && bun run build:game && bun run build:bot && bun run build:client",
     "build:api": "bun run --filter @survev/api build",
     "build:game": "bun run --filter @survev/server build",
-    "build:game:aot": "bun run build:game && bun compile apps/server/dist/gameProcess.js --no-compile-runtime --outfile apps/server/dist/gameProcess.aot",
+    "build:game:aot": "bun run --filter @survev/server build:aot",
     "build:bot": "bun run --filter @survev/bot build",
     "build:client": "bun run --filter @survev/client build",
     "start:api": "bun run --filter @survev/api start",

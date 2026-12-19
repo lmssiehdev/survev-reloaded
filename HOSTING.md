@@ -81,6 +81,11 @@ A normal rebuild restores the JavaScript worker. Outside Docker, use `bun run bu
 and start the server with the same Bun version and platform that built it. Run `bun run build:game`
 to switch back.
 
+To see slow paths with source locations, run `AOT_EXPLAIN=text bun run build:game:aot`.
+Use `guards` for runtime type checks or `allocations` for heap and stack placement.
+These are static reports. Compare `tickP99Ms`, `netSyncP99Ms` and `rssMb` in the worker's
+`process.stats` logs under the same player load to check the effect of a change.
+
 ## Logging
 
 Every server app logs structured JSON (`LOG_FORMAT=json`, the default in production) to stdout, and ships the same records to [Axiom](https://axiom.co) when it is configured.
