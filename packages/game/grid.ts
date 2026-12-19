@@ -176,9 +176,12 @@ export class Grid<T extends GameObject = GameObject> {
         return queryId;
     }
 
-    /** appends the deduped objects of cells [minX, maxX] x [minY, maxY], x-major */
+    /** Fills out with the deduped objects of cells [minX, maxX] x [minY, maxY], x-major. */
     private _collect(minX: number, minY: number, maxX: number, maxY: number, out: T[]): T[] {
-        out.length = 0;
+        if (minX === maxX && minY === maxY) {
+            return this._collectCell(minX, minY, out);
+        }
+        let count = 0;
         const queryId = this._newQuery();
         const stamp = this._queryStamp;
         const idToObj = this.idToObj;
@@ -193,11 +196,12 @@ export class Grid<T extends GameObject = GameObject> {
                     const id = cell[i];
                     if (stamp[id] === queryId) continue;
                     stamp[id] = queryId;
-                    out.push(idToObj[id]!);
+                    out[count++] = idToObj[id]!;
                 }
             }
         }
 
+        if (out.length !== count) out.length = count;
         return out;
     }
 
@@ -210,13 +214,21 @@ export class Grid<T extends GameObject = GameObject> {
      * @return An array with the objects near this collider
      */
     intersectCollider(coll: Collider, out: T[] = []): T[] {
-        const aabb = collider.toAabb(coll);
-
+        if (coll.type === collider.Type.Circle) {
+            const { pos, rad } = coll;
+            return this._collect(
+                this.cellX(pos.x - rad),
+                this.cellY(pos.y - rad),
+                this.cellX(pos.x + rad),
+                this.cellY(pos.y + rad),
+                out,
+            );
+        }
         return this._collect(
-            this.cellX(aabb.min.x),
-            this.cellY(aabb.min.y),
-            this.cellX(aabb.max.x),
-            this.cellY(aabb.max.y),
+            this.cellX(coll.min.x),
+            this.cellY(coll.min.y),
+            this.cellX(coll.max.x),
+            this.cellY(coll.max.y),
             out,
         );
     }
@@ -262,10 +274,14 @@ export class Grid<T extends GameObject = GameObject> {
 
     /** @param out optional reused result array, cleared first */
     intersectPos(pos: Vec2, out: T[] = []): T[] {
-        const cell = this.cells[this.cellX(pos.x) * this._stride + this.cellY(pos.y)];
+        return this._collectCell(this.cellX(pos.x), this.cellY(pos.y), out);
+    }
+
+    private _collectCell(x: number, y: number, out: T[]): T[] {
+        const cell = this.cells[x * this._stride + y];
         const idToObj = this.idToObj;
-        out.length = 0;
-        for (let i = 0; i < cell.length; i++) out.push(idToObj[cell[i]]!);
+        for (let i = 0; i < cell.length; i++) out[i] = idToObj[cell[i]]!;
+        if (out.length !== cell.length) out.length = cell.length;
         return out;
     }
 
@@ -341,24 +357,23 @@ export class Grid<T extends GameObject = GameObject> {
 }
 
 /**
- * Hash grid optimized for loot to loot collision.
+ * Row-major grid for loot collision pairs.
  * @link https://github.com/reu/broadphase.js/blob/master/src/hash-grid.js
- *
- * Implements the space partitioning algorithim for better performance.
- * @see http://en.wikipedia.org/wiki/Space_partitioning
  */
-export class HashGrid<T extends Loot = Loot> {
+export class HashGrid<T extends Pick<Loot, "pos" | "lootRad" | "destroyed"> = Loot> {
     width: number;
     height: number;
-
     cellSize: number;
-
     rows: number;
     cols: number;
-    /** cell (x, y) is cells[y * cols + x]; only cells inside rows x cols, the only ones ever checked */
-    private readonly cells: T[][];
-    /** one bit per cell filled this check; walking the words in order visits filled cells row-major */
-    private readonly touched: Uint32Array;
+
+    // Four cell coordinates per loot array index: xMin, xMax, yMin, yMax. A destroyed
+    // item has xMin = -1. Only the first counts[idx] entries of each cell are live.
+    private readonly bounds: number[] = [];
+    private readonly cells: number[][];
+    private readonly counts: Uint32Array;
+    /** One bit per cell with at least two items, visited in row-major order. */
+    private readonly crowded: Uint32Array;
 
     constructor(width: number, height: number, cellSize: number) {
         this.width = width;
@@ -370,86 +385,87 @@ export class HashGrid<T extends Loot = Loot> {
         this.cols = Math.ceil(this.width / this.cellSize);
 
         this.cells = Array.from({ length: this.rows * this.cols }, () => []);
-        this.touched = new Uint32Array((this.rows * this.cols + 31) >>> 5);
+        this.counts = new Uint32Array(this.cells.length);
+        this.crowded = new Uint32Array((this.rows * this.cols + 31) >>> 5);
     }
 
     /**
-     * Checks for collision using spatial grid hashing.
-     *
-     * Visits only the cells some loot landed in, in the same row-major order and with the same
-     * per-cell insertion order as walking every cell, so the same pairs resolve in the same order.
-     * Cells outside rows x cols were never checked, so loot isn't stored there at all.
-     *
-     * @param loots thie list of particles to check collisions.
-     * @param comparator the function that, given two objects, return if they are colliding or not.
-     * @param resolver the collision resolver which will receive each collision pair occurrence.
+     * Cache cell membership only. Use indices so replacements or reordering within a
+     * cell still visit the current loot in insertion order. Each shared cell must
+     * resolve the pair again, as earlier collisions can change either position.
      */
-    check(
-        loots: T[],
-        comparator: (a: T, b: T) => boolean,
-        resolver: (a: T, b: T) => void,
-    ) {
+    check(loots: T[], resolver: (a: T, b: T) => void) {
         const length = loots.length;
-        const { cells, touched, rows, cols, cellSize } = this;
+        const { cells, crowded, rows, cols, cellSize, bounds } = this;
+        let changed = bounds.length !== length * 4;
 
         for (let i = 0; i < length; i++) {
             const loot = loots[i];
-            if (loot.destroyed) continue;
+            const offset = i * 4;
+            if (loot.destroyed) {
+                if (bounds[offset] !== -1) changed = true;
+                bounds[offset] = -1;
+                continue;
+            }
 
             const xMin = Math.max(((loot.pos.x - loot.lootRad) / cellSize) << 0, 0);
             const xMax = Math.min(((loot.pos.x + loot.lootRad) / cellSize) << 0, cols - 1);
             const yMin = Math.max(((loot.pos.y - loot.lootRad) / cellSize) << 0, 0);
             const yMax = Math.min(((loot.pos.y + loot.lootRad) / cellSize) << 0, rows - 1);
 
-            for (let y = yMin; y <= yMax; y++) {
-                for (let x = xMin; x <= xMax; x++) {
-                    const idx = y * cols + x;
-                    const cell = cells[idx];
-                    touched[idx >>> 5] |= 1 << (idx & 31);
-                    cell.push(loot);
-                }
+            if (
+                bounds[offset] === xMin && bounds[offset + 1] === xMax
+                && bounds[offset + 2] === yMin && bounds[offset + 3] === yMax
+            ) {
+                continue;
             }
+            bounds[offset] = xMin;
+            bounds[offset + 1] = xMax;
+            bounds[offset + 2] = yMin;
+            bounds[offset + 3] = yMax;
+            changed = true;
         }
 
-        for (let w = 0; w < touched.length; w++) {
-            let bits = touched[w];
-            if (bits === 0) continue;
-            touched[w] = 0;
+        if (changed) {
+            bounds.length = length * 4;
+            this.rebuild();
+        }
+
+        for (let w = 0; w < crowded.length; w++) {
+            let bits = crowded[w];
             while (bits !== 0) {
                 const bit = bits & -bits;
                 bits ^= bit;
-                const cell = cells[(w << 5) | bitIndex(bit)];
-                this.bruteForceCheck(cell, comparator, resolver);
-                cell.length = 0;
+                const idx = (w << 5) | bitIndex(bit);
+                const cell = cells[idx];
+                const count = this.counts[idx];
+                for (let i = 0; i < count - 1; i++) {
+                    const a = loots[cell[i]];
+                    for (let j = i + 1; j < count; j++) {
+                        const b = loots[cell[j]];
+                        resolver(a, b);
+                    }
+                }
             }
         }
     }
 
-    /**
-     * The most basic implementation of collision detection, although it is suitable for lots of cases,
-     * specially if your system has few particles (< 100).
-     *
-     * @param loots thie list of particles to check collisions.
-     * @param comparator the function that, given two objects, return if they are colliding or not.
-     * @param resolver the collision resolver which will receive each collision pair occurrence.
-     */
-    bruteForceCheck(
-        loots: T[],
-        comparator: (a: T, b: T) => boolean,
-        resolver: (a: T, b: T) => void,
-    ) {
-        const length = loots.length;
-
-        if (length < 2) return;
-
-        for (let i = 0; i < length; i++) {
-            const p1 = loots[i];
-
-            for (let j = i + 1; j < length; j++) {
-                const p2 = loots[j];
-
-                if (comparator(p1, p2)) {
-                    resolver(p1, p2);
+    private rebuild() {
+        const { bounds, counts, cells, crowded, cols } = this;
+        counts.fill(0);
+        crowded.fill(0);
+        for (let offset = 0; offset < bounds.length; offset += 4) {
+            const xMin = bounds[offset];
+            if (xMin === -1) continue;
+            const xMax = bounds[offset + 1];
+            const yMin = bounds[offset + 2];
+            const yMax = bounds[offset + 3];
+            for (let y = yMin; y <= yMax; y++) {
+                for (let x = xMin; x <= xMax; x++) {
+                    const idx = y * cols + x;
+                    const n = counts[idx]++;
+                    cells[idx][n] = offset / 4;
+                    if (n === 1) crowded[idx >>> 5] |= 1 << (idx & 31);
                 }
             }
         }

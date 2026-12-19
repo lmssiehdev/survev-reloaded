@@ -1263,7 +1263,7 @@ export class Player extends BaseGameObject {
     }
 
     hasPerk(type: string) {
-        return this._perkTypes.includes(type);
+        return this._perkTypes.length !== 0 && this._perkTypes.includes(type);
     }
 
     hasActivePan() {
@@ -1520,13 +1520,14 @@ export class Player extends BaseGameObject {
         //
         // Direction
         //
-        this.dirOld = v2.copy(this.dir);
+        v2.set(this.dirOld, this.dir);
 
         if (!v2.eq(this.dir, this.dirNew)) {
             this.dir = this.dirNew;
             this.setPartDirty();
         }
-        this.mousePos = v2.add(this.pos, v2.mul(this.dir, this.toMouseLen));
+        v2.set(this.mousePos, this.pos);
+        v2.addScaledInPlace(this.mousePos, this.dir, this.toMouseLen);
 
         //
         // Boost logic
@@ -1973,7 +1974,8 @@ export class Player extends BaseGameObject {
             this.speed = 0;
             steps = 1;
         }
-        v2.set(this.moveVel, v2.mul(movement, this.speed));
+        v2.set(this.moveVel, movement);
+        v2.scaleInPlace(this.moveVel, this.speed);
 
         const speedToAdd = (this.speed / steps) * dt;
 
@@ -1994,10 +1996,24 @@ export class Player extends BaseGameObject {
         const rad = this.rad;
         const reach = rad + this.speed * dt + 0.001;
         let mayCollide = steps === 1; // a single step is cheaper to check directly
-        for (let j = 0; j < objs.length && !this.debug.noClip; j++) {
+
+        // Keep only the objects needed for the post-movement checks. Preserve their
+        // order and include doors even when obstacle collisions are disabled.
+        let nearbyCount = 0;
+        const noClip = this.debug.noClip;
+        for (let j = 0; j < objs.length; j++) {
             const obj = objs[j];
-            if (obj.__type !== ObjectType.Obstacle) continue;
-            if (!obj.collidable) continue;
+            if (obj.__type !== ObjectType.Obstacle) {
+                if (
+                    obj.__type === ObjectType.Building || obj.__type === ObjectType.Structure
+                    || obj.__type === ObjectType.Smoke
+                ) {
+                    objs[nearbyCount++] = obj;
+                }
+                continue;
+            }
+            if (obj.isDoor) objs[nearbyCount++] = obj;
+            if (noClip || !obj.collidable) continue;
             if (obj.dead) continue;
             if (!util.sameLayer(obj.layer, this.layer)) continue;
             if (obj.isTree && hasTreeClimbing) continue;
@@ -2010,6 +2026,7 @@ export class Player extends BaseGameObject {
             }
         }
 
+        objs.length = nearbyCount;
         const count = mayCollide ? colliding.length : 0;
         for (let i = 0; i < steps; i++) {
             v2.addScaledInPlace(this.pos, movement, speedToAdd);
@@ -2303,10 +2320,9 @@ export class Player extends BaseGameObject {
         // Calculate layer
         //
         const originalLayer = this.layer;
-        const rot = Math.atan2(this.dir.y, this.dir.x);
-        const ori = math.radToOri(rot);
-        const stair = this.checkStairs(objs!, this.rad);
+        const stair = this.checkStairs(objs, this.rad);
         if (stair) {
+            const ori = math.radToOri(Math.atan2(this.dir.y, this.dir.x));
             if (ori === stair.downOri) {
                 this.aimLayer = 3;
             } else if (ori === stair.upOri) {

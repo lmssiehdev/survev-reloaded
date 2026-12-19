@@ -34,3 +34,15 @@ test("a collision can push a player into an obstacle outside the initial movemen
     const edge = collider.toAabb(crate.collider).min.x;
     expect(player.pos.x).toBeCloseTo(edge - player.rad - 0.001, 6);
 });
+
+test("auto-open doors still detect players with obstacle collisions disabled", () => {
+    const game = createGame(TeamMode.Solo, "test_normal");
+    const player = game.playerBarn.addTestPlayer({});
+    const door = game.map.genObstacle("lab_door_01", v2.copy(player.pos), 0, 0, 1);
+    player.debug.noClip = true;
+    expect(door.door?.open).toBe(false);
+
+    player.update(0.01);
+
+    expect(door.door?.open).toBe(true);
+});

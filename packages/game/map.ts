@@ -178,7 +178,6 @@ export class MapGrid<T extends GridCollider = GridCollider> {
 
 /** scratch results of the single-cell surface queries; their loops only read, never re-enter */
 const SCRATCH_SURFACE_OBJS: GameObject[] = [];
-const SCRATCH_WATER_OBJS: GameObject[] = [];
 
 export class GameMap {
     game: Game;
@@ -2398,14 +2397,15 @@ export class GameMap {
 
     // like getGroundSurface but optimized for water
     isOnWater(pos: Vec2, layer: number) {
-        const objs = this.game.grid.intersectPos(pos, SCRATCH_WATER_OBJS);
+        const grid = this.game.grid;
+        const ids = grid.cellIds(grid.cellX(pos.x), grid.cellY(pos.y));
 
         let surface = null;
         let zIdx = 0;
         const onStairs = layer & 0x2;
 
-        for (let i = 0; i < objs.length; i++) {
-            const obj = objs[i];
+        for (let i = 0; i < ids.length; i++) {
+            const obj = grid.idToObj[ids[i]]!;
 
             // Check decals
             if (obj.__type === ObjectType.Decal) {
