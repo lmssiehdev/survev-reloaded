@@ -62,15 +62,18 @@ export class GameRunner {
     }
 
     socketMessage(socket: ClientSocket<Client>, data: ArrayBuffer) {
-        if (!this.game) {
+        const client = socket.getUserData();
+        if (!this.game || (client && client.game !== this.game)) {
             socket.close();
             return;
         }
-        this.game.clientBarn.handleMsg(data, socket);
+        this.game.clientBarn.handleMsg(data, socket, client);
     }
 
     socketClosed(socket: ClientSocket<Client>) {
-        this.game?.clientBarn.handleSocketClose(socket);
+        if (this.game && socket.getUserData()?.game === this.game) {
+            this.game.clientBarn.handleSocketClose(socket);
+        }
     }
 
     /** tells the players why and drops the game, for when the host is going away */

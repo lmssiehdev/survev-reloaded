@@ -18,6 +18,7 @@
     "build": "bun run build:api && bun run build:game && bun run build:bot && bun run build:client",
     "build:api": "bun run --filter @survev/api build",
     "build:game": "bun run --filter @survev/server build",
+    "build:game:aot": "bun run --filter @survev/server build:aot",
     "build:bot": "bun run --filter @survev/bot build",
     "build:client": "bun run --filter @survev/client build",
     "start:api": "bun run --filter @survev/api start",
@@ -35,12 +36,12 @@
     "building": "bun scripts/building/cli.ts"
   },
   "engines": {
-    "bun": ">=1.4.5-canary.1"
+    "bun": ">=1.5.0"
   },
   "author": "Leia",
   "license": "GPL-3.0-or-later",
   "devDependencies": {
-    "@types/bun": "^1.4.3",
+    "@types/bun": "^1.5.0",
     "dprint": "^0.55.2",
     "playwright-core": "1.57.0",
     "sharp": "0.35.4",
@@ -49,7 +50,7 @@
   "dependencies": {
     "enquirer": "^2.4.1"
   },
-  "packageManager": "bun@1.4.5-canary.1",
+  "packageManager": "bun@1.5.0",
   "trustedDependencies": [
     "canvas",
     "dprint",

@@ -1,24 +1,58 @@
 import type { EmoteDef } from "@survev/shared/defs/gameObjects/emoteDefs.ts";
 import { GameObjectDefs } from "@survev/shared/defs/register.ts";
 import { GameConfig } from "@survev/shared/gameConfig.ts";
+import { MotionHistory } from "@survev/shared/net/motion.ts";
 import * as net from "@survev/shared/net/net.ts";
 import { ObjectType } from "@survev/shared/net/objectSerializeFns.ts";
 import { SpectateAction } from "@survev/shared/net/spectateMsg.ts";
-import type { Emote, GroupStatus } from "@survev/shared/net/updateMsg.ts";
+import type { Emote } from "@survev/shared/net/updateMsg.ts";
 import type { GameWsDisconnectReason } from "@survev/shared/types/api.ts";
 import { coldet } from "@survev/shared/utils/coldet.ts";
-import { collider } from "@survev/shared/utils/collider.ts";
-import { math } from "@survev/shared/utils/math.ts";
 import { util } from "@survev/shared/utils/util.ts";
 import { v2 } from "@survev/shared/utils/v2.ts";
 
+import { ClientVisibility } from "./clientVisibility.ts";
 import type { Game, JoinTokenData, SpectateTokenData } from "./game.ts";
-import { IdBitset } from "./idBitset.ts";
-import type { View } from "./interest.ts";
-import type { GameObject } from "./objects/gameObject.ts";
-import type { MapIndicator } from "./objects/mapIndicator.ts";
 import type { Player } from "./objects/player.ts";
 import type { ClientSocket } from "./socket.ts";
+
+function readPacket(stream: net.BitStream, msg: net.AbstractMsg, game: Game, socket: ClientSocket<Client>) {
+    try {
+        msg.deserialize(stream);
+        return true;
+    } catch (err) {
+        game.logger.error("ws.deserialize_failed", {
+            err,
+            buffer: [...new Uint8Array(stream.buffer.slice(0, 255))],
+        });
+        socket.close("invalid_packet");
+        return false;
+    }
+}
+
+// Bind each decoder to its handler once. Gameplay errors must escape the packet parser.
+function route<T extends net.AbstractMsg>(create: (client: Client) => T, handle: (client: Client, msg: T) => void) {
+    return (client: Client, stream: net.BitStream) => {
+        const msg = create(client);
+        if (readPacket(stream, msg, client.game, client.socket)) handle(client, msg);
+    };
+}
+
+const packetHandlers: Partial<Record<number, (client: Client, stream: net.BitStream) => void>> = {
+    [net.MsgType.Input]: route(c => c.inputMsg, (c, msg) => {
+        c.visibility.setPortrait(msg.portrait);
+        c.ack = msg.seq;
+        c.player?.handleInput(msg);
+    }),
+    [net.MsgType.Spectate]: route(() => new net.SpectateMsg(), (c, msg) => c.handleSpectateMsg(msg)),
+    [net.MsgType.Emote]: route(() => new net.EmoteMsg(), (c, msg) => c.player?.emoteFromMsg(msg)),
+    [net.MsgType.DropItem]: route(() => new net.DropItemMsg(), (c, msg) => c.player?.dropItem(msg)),
+    [net.MsgType.PerkModeRoleSelect]: route(
+        () => new net.PerkModeRoleSelectMsg(),
+        (c, msg) => c.player?.roleSelect(msg.role),
+    ),
+    [net.MsgType.Edit]: route(() => new net.EditMsg(), (c, msg) => c.player?.processEditMsg(msg)),
+};
 
 export class ClientBarn {
     clients: Client[] = [];
@@ -58,7 +92,7 @@ export class ClientBarn {
         /* STRIP_FROM_PROD_SERVER:END */
         if (deletedObjs.length === 0) return;
         for (let i = 0; i < this.clients.length; i++) {
-            this.clients[i].forgetDeletedObjs(deletedObjs);
+            this.clients[i].visibility.forgetDeletedObjs(deletedObjs);
         }
     }
 
@@ -66,31 +100,30 @@ export class ClientBarn {
         this.msgsToSend.stream.index = 0;
     }
 
-    addClientWithPlayer(socket: ClientSocket<Client>, joinData: JoinTokenData, joinMsg: net.JoinMsg) {
+    private addClientWithPlayer(socket: ClientSocket<Client>, joinData: JoinTokenData, joinMsg: net.JoinMsg) {
         if (this.game.options.rateLimitsEnabled) {
-            const count = this.clients.filter(
-                (c) => {
-                    return c.ip === socket.ip()
-                        || c.findGameIp == joinData.findGameIp
-                        || (joinData.userId !== null && c.userId === joinData.userId);
-                },
-            );
-            if (count.length >= 5) {
-                socket.close("rate_limited");
-                return;
+            const ip = socket.ip();
+            let matches = 0;
+            for (const client of this.clients) {
+                if (
+                    client.ip === ip || client.findGameIp === joinData.findGameIp
+                    || (joinData.userId !== null && client.userId === joinData.userId)
+                ) {
+                    if (++matches === 5) {
+                        socket.close("rate_limited");
+                        return;
+                    }
+                }
             }
         }
 
-        const client = new Client(this.game, socket, joinData.userId, joinData.findGameIp);
+        const client = new Client(this.game, socket, joinData.userId, joinData.findGameIp, joinMsg.compactUpdates);
         this.clients.push(client);
 
-        const player = this.game.playerBarn.addPlayer(client, joinMsg, joinData);
-        client.player = player;
-
-        return client;
+        client.player = this.game.playerBarn.addPlayer(client, joinMsg, joinData);
     }
 
-    addSpectatorClient(socket: ClientSocket<Client>, specData: SpectateTokenData) {
+    private addSpectatorClient(socket: ClientSocket<Client>, specData: SpectateTokenData, compact: boolean) {
         const player = this.game.objectRegister.getById(specData.playerId);
 
         if (!player || player.__type !== ObjectType.Player || player.dead) {
@@ -98,158 +131,55 @@ export class ClientBarn {
             return;
         }
 
-        const client = new Client(this.game, socket, null, "");
+        const client = new Client(this.game, socket, null, "", compact);
         this.clients.push(client);
 
         client.specAnon = specData.specAnon;
         client.noSpecCooldown = specData.noSpecCooldown;
         client.spectating = player;
-
-        return client;
     }
 
-    deserializeMsg(buff: ArrayBuffer): {
-        type: net.MsgType;
-        msg: net.AbstractMsg | undefined;
-        error?: GameWsDisconnectReason;
-    } {
-        const msgStream = new net.MsgStream(buff);
-        const stream = msgStream.stream;
-
-        const type = msgStream.deserializeMsgType();
-
-        let msg:
-            | net.JoinMsg
-            | net.InputMsg
-            | net.EmoteMsg
-            | net.DropItemMsg
-            | net.SpectateMsg
-            | net.PerkModeRoleSelectMsg
-            | net.EditMsg
-            | undefined = undefined;
-
-        switch (type) {
-            case net.MsgType.Join: {
-                // read protocol version outside of JoinMsg
-                // reason: if theres a protocol change in JoinMsg it will fail to deserialize the entire msg
-                // and won't give the proper invalid-protocol error
-                // so we read it before deserializing the msg to avoid it throwing and giving the wrong error
-
-                const oldIdx = stream.index;
-                const protocol = stream.readUint32();
-
-                if (protocol !== GameConfig.protocolVersion) {
-                    return {
-                        type: net.MsgType.Join,
-                        msg: undefined,
-                        error: "invalid_protocol",
-                    };
-                }
-                stream.index = oldIdx;
-
-                msg = new net.JoinMsg();
-                msg.deserialize(stream);
-                break;
+    handleMsg(buff: ArrayBuffer, socket: ClientSocket<Client>, client = socket.getUserData()) {
+        if (!buff.byteLength) return;
+        const stream = new net.BitStream(buff);
+        const type = stream.readUint8();
+        if (type === net.MsgType.Join) {
+            const msg = new net.JoinMsg();
+            if (!readPacket(stream, msg, this.game, socket)) return;
+            if (msg.protocol !== GameConfig.protocolVersion) {
+                this.game.logger.warn("ws.packet_error", { error: "invalid_protocol" });
+                socket.close("invalid_protocol");
+            } else if (!client) {
+                this.join(socket, msg);
             }
-            case net.MsgType.Input: {
-                msg = new net.InputMsg();
-                msg.deserialize(stream);
-                break;
-            }
-            case net.MsgType.Emote:
-                msg = new net.EmoteMsg();
-                msg.deserialize(stream);
-                break;
-            case net.MsgType.DropItem:
-                msg = new net.DropItemMsg();
-                msg.deserialize(stream);
-                break;
-            case net.MsgType.Spectate:
-                msg = new net.SpectateMsg();
-                msg.deserialize(stream);
-                break;
-            case net.MsgType.PerkModeRoleSelect:
-                msg = new net.PerkModeRoleSelectMsg();
-                msg.deserialize(stream);
-                break;
-            case net.MsgType.Edit:
-                if (!this.game.options.debug.allowEditMsg) break;
-                msg = new net.EditMsg();
-                msg.deserialize(stream);
-                break;
-        }
-
-        return {
-            type,
-            msg,
-        };
-    }
-
-    handleMsg(buff: ArrayBuffer, socket: ClientSocket<Client>) {
-        let client = socket.getUserData();
-
-        let msg: net.AbstractMsg | undefined = undefined;
-        let type = net.MsgType.None;
-        let error: GameWsDisconnectReason | undefined;
-
-        try {
-            const deserialized = this.deserializeMsg(buff);
-            msg = deserialized.msg;
-            type = deserialized.type;
-            error = deserialized.error;
-        } catch (err) {
-            this.game.logger.error("ws.deserialize_failed", {
-                err,
-                // first bytes only, enough to identify the message
-                buffer: [...new Uint8Array(buff.slice(0, 255))],
-            });
-            socket.close("invalid_packet");
             return;
         }
 
-        if (error) {
-            this.game.logger.warn("ws.packet_error", { error });
-            socket.close(error);
-            return;
-        }
-
-        if (!msg) return;
-
-        if (type === net.MsgType.Join && !client) {
-            const joinMsg = msg as net.JoinMsg;
-
-            const joinData = this.game.joinTokens.get(joinMsg.joinToken);
-            if (!joinData || joinData.expiresAt < Date.now()) {
-                this.game.logger.info("ws.join_token_invalid");
-                socket.close("invalid_token");
-                if (joinData) {
-                    this.game.joinTokens.delete(joinMsg.joinToken);
-                }
-                return;
-            }
-
-            if (joinData) {
-                if (joinData.type === "join") {
-                    client = this.game.clientBarn.addClientWithPlayer(socket, joinData.data, joinMsg);
-                    this.game.joinTokens.delete(joinMsg.joinToken);
-                } else {
-                    client = this.game.clientBarn.addSpectatorClient(socket, joinData.data);
-                }
-            }
-
-            return;
-        }
-
+        const handle = packetHandlers[type];
+        if (!handle || (type === net.MsgType.Edit && !this.game.options.debug.allowEditMsg)) return;
         if (!client) {
             this.game.logger.warn("ws.no_client_no_join");
             socket.close("invalid_packet");
             return;
         }
+        if (!socket.closed()) handle(client, stream);
+    }
 
-        if (socket.closed()) {
+    private join(socket: ClientSocket<Client>, msg: net.JoinMsg) {
+        const token = this.game.joinTokens.get(msg.joinToken);
+        if (!token || token.expiresAt < Date.now()) {
+            this.game.logger.info("ws.join_token_invalid");
+            socket.close("invalid_token");
+            this.game.joinTokens.delete(msg.joinToken);
             return;
         }
-        client.handleMsg(type, msg);
+
+        if (token.type === "join") {
+            this.addClientWithPlayer(socket, token.data, msg);
+            this.game.joinTokens.delete(msg.joinToken);
+        } else {
+            this.addSpectatorClient(socket, token.data, msg.compactUpdates);
+        }
     }
 
     handleSocketClose(socket: ClientSocket<Client>) {
@@ -258,7 +188,7 @@ export class ClientBarn {
         client.spectating = undefined;
         client.disconnected = true;
         util.removeFrom(this.clients, client);
-        this.game.grid.interest.removeView(client.view);
+        client.visibility.dispose();
 
         if (!client.player) return;
         const player = client.player;
@@ -279,8 +209,10 @@ export class ClientBarn {
         player.touchMoveActive = false;
 
         player.setPartDirty();
-        player.group?.checkPlayers();
-        player.setGroupStatuses();
+        if (player.group) {
+            player.group.checkPlayers();
+            player.group.statusDirty = true;
+        }
         player.questManager.flushProgress();
 
         if (player.canDespawn()) {
@@ -291,6 +223,11 @@ export class ClientBarn {
     broadcastMsg(type: net.MsgType, msg: net.Msg) {
         this.msgsToSend.serializeMsg(type, msg);
     }
+}
+
+// Even setting an empty array's length to zero can be costly on a per-client hot path.
+function clearList(items: unknown[]) {
+    if (items.length !== 0) items.length = 0;
 }
 
 export class Client {
@@ -346,29 +283,14 @@ export class Client {
     spectateNewPlayerTicker = 0;
 
     private _firstUpdate = true;
-    /** objects visible at the last sync, as a bitset over object ids */
-    readonly visibleObjects: IdBitset;
-    /** the grid cells this client's camera covered at the last sync, and what changed since */
-    readonly view: View;
-    /** id of the active player at the last sync, visible even when it's off camera */
-    private _forcedId = 0;
-    /**
-     * visible objects that got unregistered (__id is now 0) before this client synced again,
-     * only possible when sendMsgs returned early or for a destroyed active player
-     */
-    private _deadVisibleObjs: GameObject[] = [];
-    visibleMapIndicators = new Set<MapIndicator>();
-
-    // zoom used for the area in which the server will send objects to the client
-    private _cullingZoom = GameConfig.scopeZoomRadius.desktop["1xscope"];
-
-    portrait = false;
-    private _cullingPortrait = false;
-    private _cullingPortraitTicker = 0;
+    readonly visibility: ClientVisibility;
 
     msgStream = new net.MsgStream(new ArrayBuffer(65536));
+    private readonly updateMsg: net.UpdateMsg;
     msgsToSend: Array<{ type: number; msg: net.Msg }> = [];
 
+    // Input is consumed synchronously. Never retain it beyond the current packet.
+    readonly inputMsg = new net.InputMsg();
     ack = 0;
 
     constructor(
@@ -376,13 +298,14 @@ export class Client {
         socket: ClientSocket<Client>,
         userId: string | null,
         findGameIp: string,
+        compact = false,
     ) {
+        this.updateMsg = new net.UpdateMsg(compact ? new MotionHistory() : undefined);
         this.userId = userId;
         this.ip = socket.ip();
         this.findGameIp = findGameIp;
         this.game = game;
-        this.visibleObjects = new IdBitset(game.objectRegister.idToType.length);
-        this.view = game.grid.interest.addView();
+        this.visibility = new ClientVisibility(game);
         socket.setUserData(this);
         this.socket = socket as ClientSocket<Client>;
     }
@@ -451,19 +374,7 @@ export class Client {
 
         const targetZoom = this.spectating?.zoom ?? this.player?.zoom ?? 1;
 
-        // lerp towards the target zoom
-        if (math.eqAbs(this._cullingZoom, targetZoom, 0.1)) {
-            this._cullingZoom = targetZoom;
-        } else {
-            this._cullingZoom = math.lerp(dt * 4, this._cullingZoom, targetZoom);
-        }
-
-        if (this.portrait !== this._cullingPortrait) {
-            this._cullingPortraitTicker -= dt;
-            if (this._cullingPortraitTicker <= 0) {
-                this._cullingPortrait = this.portrait;
-            }
-        }
+        this.visibility.update(dt, targetZoom);
     }
 
     sendMsgs(): void {
@@ -477,7 +388,6 @@ export class Client {
 
         if (this._firstUpdate) {
             const joinedMsg = new net.JoinedMsg();
-            joinedMsg.teamMode = this.game.teamMode;
             joinedMsg.playerId = this.player?.__id ?? 0;
             joinedMsg.started = game.started;
             joinedMsg.teamMode = game.teamMode;
@@ -498,107 +408,60 @@ export class Client {
             msgStream.serializeMsg(net.MsgType.AliveCounts, aliveMsg);
         }
 
-        const updateMsg = new net.UpdateMsg();
+        const updateMsg = this.beginUpdate();
+        const radius = this.visibility.collect(player, updateMsg);
+        this.collectPlayerStatus(player, updateMsg);
+        this.collectEvents(player, updateMsg, radius);
+        msgStream.serializeMsg(updateMsg.motion ? net.MsgType.CompactUpdate : net.MsgType.Update, updateMsg);
+
+        for (let i = 0; i < this.msgsToSend.length; i++) {
+            const msg = this.msgsToSend[i];
+            msgStream.serializeMsg(msg.type, msg.msg);
+        }
+
+        clearList(this.msgsToSend);
+
+        const globalMsgStream = this.game.clientBarn.msgsToSend.stream;
+        if (globalMsgStream.byteIndex > 0) {
+            msgStream.stream.writeBytes(globalMsgStream, 0, globalMsgStream.byteIndex);
+        }
+
+        this.sendData(msgStream.getBuffer());
+        this._firstUpdate = false;
+    }
+
+    private beginUpdate() {
+        const game = this.game;
+        const playerBarn = game.playerBarn;
+        // Reuse the outgoing lists. playerInfos and deletedPlayerIds are borrowed
+        // from PlayerBarn in collectPlayerStatus, never cleared by an individual client.
+        const updateMsg = this.updateMsg;
+        clearList(updateMsg.delObjIds);
+        clearList(updateMsg.fullObjects);
+        clearList(updateMsg.partObjects);
+        clearList(updateMsg.emotes);
+        clearList(updateMsg.bullets);
+        clearList(updateMsg.explosions);
+        clearList(updateMsg.planes);
+        clearList(updateMsg.airstrikeZones);
+        clearList(updateMsg.mapIndicators);
         updateMsg.ack = this.ack;
+        updateMsg.gasDirty = game.gas.dirty || this._firstUpdate;
+        updateMsg.gasData = game.gas;
+        updateMsg.gasTDirty = game.gas.timeDirty || this._firstUpdate;
+        updateMsg.gasT = game.gas.gasT;
 
-        if (game.gas.dirty || this._firstUpdate) {
-            updateMsg.gasDirty = true;
-            updateMsg.gasData = game.gas;
+        updateMsg.killLeaderDirty = playerBarn.killLeaderDirty || this._firstUpdate;
+        if (updateMsg.killLeaderDirty) {
+            updateMsg.killLeaderId = playerBarn.killLeader?.__id ?? 0;
+            updateMsg.killLeaderKills = playerBarn.killLeader?.kills ?? 0;
         }
 
-        if (game.gas.timeDirty || this._firstUpdate) {
-            updateMsg.gasTDirty = true;
-            updateMsg.gasT = game.gas.gasT;
-        }
+        return updateMsg;
+    }
 
-        const radius = this._cullingZoom + 4;
-        let width = this._cullingZoom + 4;
-        // client zoom tries to keep a 16/9 aspect ratio, mirror it here
-        let height = width / (16 / 9);
-        if (this._cullingPortrait) {
-            let tmp = width;
-            width = height;
-            height = tmp;
-        }
-        const rect = collider.createAabbExtents(player.pos, v2.create(width, height));
-
-        const objectRegister = game.objectRegister;
-        const { idToObj, dirtyFull, dirtyPart } = objectRegister;
-        const { delObjIds, fullObjects, partObjects } = updateMsg;
-
-        const visible = this.visibleObjects;
-        const view = this.view;
-        game.grid.interest.setView(view, rect);
-        // client crashes if active player is not visible
-        // so make sure its always added to visible objects: settle it every sync, with the
-        // previous one when it changes, so that one goes once it's off camera
-        const playerId = player.__id;
-        if (playerId !== this._forcedId) {
-            if (this._forcedId !== 0) view.markChanged(this._forcedId);
-            this._forcedId = playerId;
-        }
-        if (playerId !== 0) view.markChanged(playerId);
-
-        const deadVisible = this._deadVisibleObjs;
-        // objects this client saw that got unregistered (id now 0) before it synced again: sent the
-        // way upstream's Set diff sends them (delete id 0, or full/part if it's the active player)
-        if (deadVisible.length > 0 || playerId === 0) {
-            let playerWasVisible = false;
-            for (let i = 0; i < deadVisible.length; i++) {
-                const obj = deadVisible[i];
-                if (obj === player) {
-                    playerWasVisible = true;
-                    if (dirtyFull[0]) {
-                        fullObjects.push(obj);
-                    } else if (dirtyPart[0]) {
-                        partObjects.push(obj);
-                    }
-                } else {
-                    delObjIds.push(obj.__id);
-                }
-            }
-            deadVisible.length = 0;
-            if (playerId === 0) {
-                if (!playerWasVisible) fullObjects.push(player);
-                deadVisible.push(player);
-            }
-        }
-
-        // dirty objects it kept seeing; the changed ones are settled below
-        const changed = view.changed;
-        const dirtyIds = view.dirtyIds;
-        for (let i = 0; i < dirtyIds.length; i++) {
-            const id = dirtyIds[i];
-            if (changed.has(id)) continue;
-            if (dirtyFull[id]) {
-                fullObjects.push(idToObj[id]!);
-            } else {
-                partObjects.push(idToObj[id]!);
-            }
-        }
-
-        // objects it may have started or stopped seeing since the last sync: new ones and fully
-        // dirty ones in full, partially dirty ones in part
-        const changedIds = view.changedIds;
-        for (let i = 0; i < changedIds.length; i++) {
-            const id = changedIds[i];
-            changed.delete(id);
-            if (id === playerId || view.sees(id)) {
-                if (!visible.has(id)) {
-                    visible.add(id);
-                    fullObjects.push(idToObj[id]!);
-                } else if (dirtyFull[id]) {
-                    fullObjects.push(idToObj[id]!);
-                } else if (dirtyPart[id]) {
-                    partObjects.push(idToObj[id]!);
-                }
-            } else if (visible.has(id)) {
-                visible.delete(id);
-                delObjIds.push(id);
-            }
-        }
-        changedIds.length = 0;
-
+    private collectPlayerStatus(player: Player, updateMsg: net.UpdateMsg) {
+        const playerBarn = this.game.playerBarn;
         updateMsg.activePlayerId = player.__id;
         if (this.startedSpectating) {
             updateMsg.activePlayerIdDirty = true;
@@ -636,78 +499,71 @@ export class Client {
 
         updateMsg.deletedPlayerIds = playerBarn.deletedPlayers;
 
-        if (
-            playerBarn.playerStatusTicker > playerBarn.playerStatusRate
-            || (player.group && updateMsg.activePlayerIdDirty)
-        ) {
-            let statuses = player.getPlayerStatus();
-            updateMsg.playerStatus = statuses;
-            updateMsg.playerStatusDirty = true;
+        updateMsg.playerStatusDirty = playerBarn.playerStatusTicker > playerBarn.playerStatusRate
+            || (!!player.group && updateMsg.activePlayerIdDirty);
+        if (updateMsg.playerStatusDirty) {
+            updateMsg.playerStatus = player.getPlayerStatus();
         }
 
-        if (player.group && (player.groupStatusDirty || updateMsg.activePlayerIdDirty)) {
-            const teamPlayers = player.group.players;
+        const group = player.group;
+        updateMsg.groupStatusDirty = !!group && (group.statusDirty || updateMsg.activePlayerIdDirty);
+        // GroupStatus only reads health and disconnected. Borrow the roster until serialization.
+        if (group && updateMsg.groupStatusDirty) updateMsg.groupStatus = group.players;
+    }
 
-            let statuses: GroupStatus[] = [];
-            for (const p of teamPlayers) {
-                statuses.push({
-                    health: p.health,
-                    disconnected: p.disconnected,
-                });
-            }
-            updateMsg.groupStatus = statuses;
-            updateMsg.groupStatusDirty = true;
-        }
+    private shouldSendEmote(player: Player, emote: Emote) {
+        const emotePlayer = this.game.objectRegister.getById(emote.playerId) as
+            | Player
+            | undefined;
 
-        const shouldSendEmote = (emote: Emote) => {
-            const emotePlayer = game.objectRegister.getById(emote.playerId) as
-                | Player
-                | undefined;
+        const emoteDef = GameObjectDefs.typeToDef(emote.type);
 
-            const emoteDef = GameObjectDefs.typeToDef(emote.type);
-
-            if (emotePlayer) {
-                if (!emote.isPing && !this.visibleObjects.has(emotePlayer.__id)) {
-                    return false;
-                }
-
-                // regular emotes: always send if visible
-                if (!emote.isPing && !(emoteDef as EmoteDef).teamOnly) {
-                    return true;
-                }
-
-                // part of the same group
-                if (emotePlayer?.groupId === player.groupId) {
-                    return true;
-                }
-
-                // part of the same team
-                if (emotePlayer?.teamId === player.teamId && !emote.isPing) {
-                    return true;
-                }
-
-                // faction team leader
-                if (
-                    (emotePlayer.role === "leader"
-                        || emotePlayer.role === "captain"
-                        || emotePlayer.role === "last_man")
-                    && emotePlayer.teamId === player.teamId
-                ) {
-                    return true;
-                }
+        if (emotePlayer) {
+            if (!emote.isPing && !this.visibility.sees(emotePlayer.__id)) {
+                return false;
             }
 
-            // always send map events pings
-            if (emote.isPing && emoteDef.type === "ping" && emoteDef.mapEvent) {
+            // regular emotes: always send if visible
+            if (!emote.isPing && !(emoteDef as EmoteDef).teamOnly) {
                 return true;
             }
 
-            return false;
-        };
+            // part of the same group
+            if (emotePlayer.groupId === player.groupId) {
+                return true;
+            }
 
+            // part of the same team
+            if (emotePlayer.teamId === player.teamId && !emote.isPing) {
+                return true;
+            }
+
+            // faction team leader
+            if (
+                (emotePlayer.role === "leader"
+                    || emotePlayer.role === "captain"
+                    || emotePlayer.role === "last_man")
+                && emotePlayer.teamId === player.teamId
+            ) {
+                return true;
+            }
+        }
+
+        // always send map events pings
+        if (emote.isPing && emoteDef.type === "ping" && emoteDef.mapEvent) {
+            return true;
+        }
+
+        return false;
+    }
+
+    private collectEvents(player: Player, updateMsg: net.UpdateMsg, radius: number) {
+        const game = this.game;
+        const playerBarn = game.playerBarn;
+        const rect = this.visibility.bounds;
         for (let i = 0; i < playerBarn.emotes.length; i++) {
             const emote = playerBarn.emotes[i];
-            if (shouldSendEmote(emote)) {
+            if (this.shouldSendEmote(player, emote)) {
                 updateMsg.emotes.push(emote);
             }
         }
@@ -758,96 +614,6 @@ export class Client {
         for (let i = 0; i < newAirstrikeZones.length; i++) {
             const zone = newAirstrikeZones[i];
             updateMsg.airstrikeZones.push(zone);
-        }
-
-        const indicators = this.game.mapIndicatorBarn.mapIndicators;
-        for (let i = 0; i < indicators.length; i++) {
-            const indicator = indicators[i];
-            if (indicator.dirty || !this.visibleMapIndicators.has(indicator)) {
-                updateMsg.mapIndicators.push(indicator);
-                this.visibleMapIndicators.add(indicator);
-            }
-            if (indicator.dead) {
-                this.visibleMapIndicators.delete(indicator);
-            }
-        }
-
-        if (playerBarn.killLeaderDirty || this._firstUpdate) {
-            updateMsg.killLeaderDirty = true;
-            updateMsg.killLeaderId = playerBarn.killLeader?.__id ?? 0;
-            updateMsg.killLeaderKills = playerBarn.killLeader?.kills ?? 0;
-        }
-
-        msgStream.serializeMsg(net.MsgType.Update, updateMsg);
-
-        for (let i = 0; i < this.msgsToSend.length; i++) {
-            const msg = this.msgsToSend[i];
-            msgStream.serializeMsg(msg.type, msg.msg);
-        }
-
-        this.msgsToSend.length = 0;
-
-        const globalMsgStream = this.game.clientBarn.msgsToSend.stream;
-        msgStream.stream.writeBytes(globalMsgStream, 0, globalMsgStream.byteIndex);
-
-        this.sendData(msgStream.getBuffer());
-        this._firstUpdate = false;
-    }
-
-    /** objs are about to be unregistered and their ids freed */
-    forgetDeletedObjs(objs: GameObject[]) {
-        const visible = this.visibleObjects;
-        for (let i = 0; i < objs.length; i++) {
-            const id = objs[i].__id;
-            if (visible.has(id)) {
-                visible.delete(id);
-                this._deadVisibleObjs.push(objs[i]);
-            }
-        }
-    }
-
-    handleMsg(type: net.MsgType, msg: net.Msg) {
-        const player = this.player;
-        switch (type) {
-            case net.MsgType.Input: {
-                const imsg = msg as net.InputMsg;
-                if (this.portrait != imsg.portrait) {
-                    this._cullingPortraitTicker = 0.5;
-                }
-                this.portrait = imsg.portrait;
-
-                this.ack = imsg.seq;
-
-                if (!player) break;
-                player.handleInput(imsg);
-                break;
-            }
-            case net.MsgType.Emote: {
-                if (!player) break;
-
-                player.emoteFromMsg(msg as net.EmoteMsg);
-                break;
-            }
-            case net.MsgType.DropItem: {
-                if (!player) break;
-
-                player.dropItem(msg as net.DropItemMsg);
-                break;
-            }
-            case net.MsgType.Spectate: {
-                this.handleSpectateMsg(msg as net.SpectateMsg);
-                break;
-            }
-            case net.MsgType.PerkModeRoleSelect: {
-                if (!player) break;
-                player.roleSelect((msg as net.PerkModeRoleSelectMsg).role);
-                break;
-            }
-            case net.MsgType.Edit: {
-                if (!player) break;
-                player.processEditMsg(msg as net.EditMsg);
-                break;
-            }
         }
     }
 

@@ -1,4 +1,4 @@
-import { type AsymmetricMatcher, expect, type TestOptions } from "bun:test";
+import { type AsymmetricMatcher, expect } from "bun:test";
 
 import type { GameObjectDef } from "../defs/gameObjectDefs.ts";
 
@@ -36,23 +36,6 @@ interface GameTestHelpers<R = unknown> {
 declare module "bun:test" {
     interface Matchers<T> extends GameTestHelpers<T> {}
     interface AsymmetricMatchers extends GameTestHelpers<AsymmetricMatcher> {}
-    interface Expect {
-        /** vitest-style soft assertion, native since bun 1.4.5 but not yet in bun-types */
-        soft: Expect;
-        /** vitest-style explicit failure, polyfilled below */
-        fail: (message?: string) => never;
-    }
-    interface Test<T extends ReadonlyArray<unknown>> {
-        /** vitest-style test.for (cases are not spread), native since bun 1.4.5 but not yet in bun-types */
-        for<C>(cases: ReadonlyArray<C>): {
-            (name: string, fn: (item: C) => unknown): void;
-            (name: string, options: TestOptions, fn: (item: C) => unknown): void;
-        };
-    }
-    interface Describe<T extends Readonly<any[]>> {
-        /** vitest-style describe.for (cases are not spread), native since bun 1.4.5 but not yet in bun-types */
-        for<C>(cases: ReadonlyArray<C>): (name: string, fn: (item: C) => void) => void;
-    }
 }
 
 export const predicates: {
@@ -301,8 +284,3 @@ export const predicates: {
 };
 
 expect.extend(predicates);
-
-// bun:test has no expect.fail (vitest API) so polyfill it.
-expect.fail = (message?: string): never => {
-    throw new Error(message ?? "expect.fail()");
-};

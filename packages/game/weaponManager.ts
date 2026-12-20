@@ -308,19 +308,20 @@ export class WeaponManager {
         this.throwableCooldown -= dt;
 
         for (let i = 0; i < this.weapons.length; i++) {
-            this.weapons[i].cooldown -= dt;
-            this.weapons[i].recoilTime -= dt;
+            const weapon = this.weapons[i];
+            weapon.cooldown -= dt;
+            weapon.recoilTime -= dt;
         }
 
         const itemDef = GameObjectDefs.typeToDef(this.activeWeapon);
 
         switch (itemDef.type) {
             case "gun": {
-                this.gunUpdate(dt);
+                this.gunUpdate(dt, itemDef);
                 break;
             }
             case "melee": {
-                this.meleeUpdate(dt);
+                this.meleeUpdate(dt, itemDef);
                 break;
             }
             case "throwable": {
@@ -353,8 +354,7 @@ export class WeaponManager {
         }
     }
 
-    gunUpdate(dt: number) {
-        const itemDef = GameObjectDefs.typeToDef(this.activeWeapon, "gun");
+    private gunUpdate(dt: number, itemDef: GunDef) {
         const player = this.player;
         const weapon = this.weapons[this.curWeapIdx];
 
@@ -402,8 +402,7 @@ export class WeaponManager {
         }
     }
 
-    meleeUpdate(dt: number) {
-        const itemDef = GameObjectDefs.typeToDef(this.activeWeapon, "melee");
+    private meleeUpdate(dt: number, itemDef: MeleeDef) {
         const player = this.player;
         const attack = itemDef.attack;
         const weapon = this.weapons[this.curWeapIdx];
@@ -629,20 +628,6 @@ export class WeaponManager {
 
         this._dropGun(weapIdx);
         this.setWeapon(weapIdx, "", 0);
-    }
-
-    replaceGun(idx: number, type: string): void {
-        const oldDef = GameObjectDefs.typeToDefSafe(this.weapons[idx].type) as GunDef | undefined;
-        let ammo = 0;
-
-        if (oldDef) {
-            ammo = oldDef.dualWieldType === type ? this.weapons[idx].ammo : 0;
-            if (oldDef.dualWieldType !== type) {
-                this._dropGun(idx);
-            }
-        }
-
-        this.setWeapon(idx, type, ammo);
     }
 
     dropMelee(): void {

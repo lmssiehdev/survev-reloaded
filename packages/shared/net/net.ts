@@ -112,8 +112,10 @@ export class BitStream extends bb.BitStream {
         this.writeVec(vec, -1.0001, -1.0001, 1.0001, 1.0001, bitCount);
     }
 
-    readUnitVec(bitCount: number) {
-        return this.readVec(-1.0001, -1.0001, 1.0001, 1.0001, bitCount);
+    readUnitVec(bitCount: number, out: Vec2 = { x: 0, y: 0 }) {
+        out.x = this.readFloat(-1.0001, 1.0001, bitCount);
+        out.y = this.readFloat(-1.0001, 1.0001, bitCount);
+        return out;
     }
 
     writeVec32(vec: Vec2) {
@@ -308,6 +310,7 @@ export enum MsgType {
     UpdatePass,
     AliveCounts,
     PerkModeRoleSelect,
+    CompactUpdate,
 }
 
 export enum PickupMsgType {
@@ -340,4 +343,4 @@ export { PickupMsg } from "./pickupMsg.ts";
 export { PlayerStatsMsg } from "./playerStatsMsg.ts";
 export { RoleAnnouncementMsg } from "./roleAnnouncementMsg.ts";
 export { SpectateMsg } from "./spectateMsg.ts";
-export { getPlayerStatusUpdateRate, UpdateMsg } from "./updateMsg.ts";
+export { encodePlayerStat, getPlayerStatusUpdateRate, UpdateMsg } from "./updateMsg.ts";

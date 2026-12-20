@@ -75,8 +75,9 @@ export const v2 = {
     },
 
     distance(startPos: Vec2, finishPos: Vec2): number {
-        const diffPos = v2.sub(startPos, finishPos);
-        return v2.length(diffPos);
+        const dx = startPos.x - finishPos.x;
+        const dy = startPos.y - finishPos.y;
+        return Math.sqrt(dx * dx + dy * dy);
     },
 
     manhattanDistance(p1: Vec2, p2: Vec2): number {

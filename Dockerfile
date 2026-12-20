@@ -7,9 +7,8 @@
 #   bot   - Discord bot (optional)
 #   base  - bun only, docker-compose.dev.yml mounts the source into it
 
-# The repo targets Bun canary (package.json engines), which has no versioned image tag: pin the digest.
-# Update: docker pull oven/bun:canary-slim && docker image inspect oven/bun:canary-slim --format '{{index .RepoDigests 0}}'
-ARG BUN_IMAGE=oven/bun:canary-slim@sha256:70c011b9b78cc945cf7fab9764357920774fe74262bf72f6ae2658e1b3774e4b
+# Update: docker pull oven/bun:1.5.0-slim && docker image inspect oven/bun:1.5.0-slim --format '{{index .RepoDigests 0}}'
+ARG BUN_IMAGE=oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d
 ARG CADDY_IMAGE=caddy:2.11-alpine
 
 FROM ${BUN_IMAGE} AS base
@@ -35,7 +34,8 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
 FROM deps AS build
 COPY . .
 RUN bun run build:api
-RUN bun run build:game
+ARG GAME_AOT=false
+RUN if [ "$GAME_AOT" = true ]; then bun run build:game:aot; else bun run build:game; fi
 RUN bun run build:bot
 # the part of takumi the API bundle can't contain, flattened so it resolves from /app/node_modules
 RUN mkdir -p /app/native/@takumi-rs \
@@ -70,7 +70,7 @@ ENV NODE_ENV=production
 COPY --from=build /app/apps/server/dist /app/apps/server/dist
 # games that couldn't be saved to the API are kept here and retried (a volume in compose)
 RUN mkdir -p /app/apps/server/lost_game_data && chown bun:bun /app/apps/server/lost_game_data
-# forks dist/gameProcess.js relative to the working directory
+# forks the game worker relative to the working directory
 WORKDIR /app/apps/server
 USER bun
 EXPOSE 8001

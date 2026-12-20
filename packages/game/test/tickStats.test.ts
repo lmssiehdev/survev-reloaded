@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { Profiler } from "../profiler.ts";
 import { Throttle, TickStats } from "../tickStats.ts";
 
 describe("TickStats", () => {
@@ -53,4 +54,21 @@ describe("percentile clamp", () => {
         expect(s.p99).toBe(1.001);
         expect(s.max).toBe(1.001);
     });
+});
+
+test("the tick profiler reuses phase timings and formats slowest first", () => {
+    const profiler = new Profiler();
+    const samples = profiler.samples;
+    profiler.start();
+    profiler.mark("players");
+    profiler.mark("loot");
+    samples.players = 1;
+    samples.loot = 12;
+    expect(profiler.getStats()).toBe("12.00ms  loot\n1.00ms   players");
+    profiler.start();
+    profiler.mark("players");
+    profiler.mark("loot");
+    expect(profiler.samples).toBe(samples);
+    expect(samples.players).toBeGreaterThanOrEqual(0);
+    expect(samples.loot).toBeGreaterThanOrEqual(0);
 });

@@ -110,11 +110,14 @@ const processLogger = getLogger(["process"]);
 let exiting = false;
 
 /** Logs a last event, flushes and exits; only the first call counts (a second signal, a crash while exiting). */
-async function exit(code: number, logLast: () => void) {
+async function exit(code: number, logLast: () => void | Promise<void>) {
     if (exiting) return;
     exiting = true;
-    logLast();
-    await flushLogs().finally(() => process.exit(code));
+    try {
+        await logLast();
+    } finally {
+        await flushLogs().finally(() => process.exit(code));
+    }
 }
 
 /** Uncaught exceptions and unhandled rejections log `process.crash`, flush and exit 1. */
@@ -126,10 +129,14 @@ export function installCrashHandlers(): void {
 }
 
 /** Logs `process.start`; SIGINT/SIGTERM log `process.exit`, flush and exit 130/143. */
-export function logProcessStart(props?: Record<string, unknown>): void {
+export function logProcessStart(props?: Record<string, unknown>, shutdown?: () => Promise<void>): void {
     processLogger.info("process.start", { ...props });
     for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143]] as const) {
-        process.on(signal, () => exit(code, () => processLogger.info("process.exit", { signal })));
+        process.on(signal, () =>
+            exit(code, async () => {
+                processLogger.info("process.exit", { signal });
+                await shutdown?.();
+            }));
     }
 }
 

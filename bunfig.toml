@@ -3,5 +3,5 @@
 minimumReleaseAge = 259200
 
 [test]
-# vitest-style shims (expect.soft, test.for, ...) and the game matchers
+# Register the game matchers.
 preload = ["./packages/shared/test/testHelpers.ts"]

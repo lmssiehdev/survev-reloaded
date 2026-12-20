@@ -1,4 +1,3 @@
-import type { BitStream } from "@survev/shared/net/net.ts";
 import { type ObjectData, type ObjectsPartialData, ObjectType } from "@survev/shared/net/objectSerializeFns.ts";
 import { assert } from "@survev/shared/utils/util.ts";
 import type { Ctx } from "../game.ts";
@@ -84,14 +83,6 @@ export class Creator {
 
     m_getObjById(id: number) {
         return this.m_idToObj[id];
-    }
-
-    m_getTypeById(id: number, s: BitStream) {
-        const obj = this.m_getObjById(id);
-        if (!obj) {
-            return ObjectType.Invalid;
-        }
-        return obj.__type;
     }
 
     m_updateObjFull<Type extends ObjectType>(

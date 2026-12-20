@@ -225,7 +225,6 @@ export class Game {
 
     update(dt?: number) {
         if (this.stopped) return;
-        this.profiler.flush();
 
         const now = performance.now();
         if (!this.now) this.now = now;
@@ -270,60 +269,45 @@ export class Game {
 
         if (this.started) this.startedTime += dt;
 
-        //
-        // Update modules
-        //
-        this.profiler.addSample("gas");
+        this.profiler.start();
         this.gas.update(dt);
-        this.profiler.endSample();
+        this.profiler.mark("gas");
 
-        this.profiler.addSample("players");
         this.playerBarn.update(dt);
-        this.profiler.endSample();
+        this.profiler.mark("players");
 
-        this.profiler.addSample("clients");
         this.clientBarn.update(dt);
-        this.profiler.endSample();
+        this.profiler.mark("clients");
 
-        this.profiler.addSample("map");
         this.map.update(dt);
-        this.profiler.endSample();
+        this.profiler.mark("map");
 
-        this.profiler.addSample("loot");
         this.lootBarn.update(dt);
-        this.profiler.endSample();
+        this.profiler.mark("loot");
 
-        this.profiler.addSample("bullets");
         this.bulletBarn.update(dt);
-        this.profiler.endSample();
+        this.profiler.mark("bullets");
 
-        this.profiler.addSample("projectiles");
         this.projectileBarn.update(dt);
-        this.profiler.endSample();
+        this.profiler.mark("projectiles");
 
-        this.profiler.addSample("explosions");
         this.explosionBarn.update();
-        this.profiler.endSample();
+        this.profiler.mark("explosions");
 
-        this.profiler.addSample("smoke");
         this.smokeBarn.update(dt);
-        this.profiler.endSample();
+        this.profiler.mark("smoke");
 
-        this.profiler.addSample("airdrops");
         this.airdropBarn.update(dt);
-        this.profiler.endSample();
+        this.profiler.mark("airdrops");
 
-        this.profiler.addSample("deadBodies");
         this.deadBodyBarn.update(dt);
-        this.profiler.endSample();
+        this.profiler.mark("deadBodies");
 
-        this.profiler.addSample("decals");
         this.decalBarn.update(dt);
-        this.profiler.endSample();
+        this.profiler.mark("decals");
 
-        this.profiler.addSample("planes");
         this.planeBarn.update(dt);
-        this.profiler.endSample();
+        this.profiler.mark("planes");
 
         const tickTime = performance.now() - this.now;
 

@@ -15,6 +15,7 @@ import { BaseGameObject } from "./gameObject.ts";
 import type { MapIndicator } from "./mapIndicator.ts";
 import type { Structure } from "./structure.ts";
 
+const ZERO = v2.create(0, 0);
 const AMMO_OFFSET_X = 0.75;
 const AMMO_OFFSET_Y = -0.075;
 
@@ -37,12 +38,7 @@ export class LootBarn {
         this.grid.check(
             this.loots,
             (a, b) => {
-                return (
-                    (util.sameLayer(a.layer, b.layer) as boolean)
-                    && coldet.testCircleCircle(a.pos, a.lootRad, b.pos, b.lootRad)
-                );
-            },
-            (a, b) => {
+                if (!util.sameLayer(a.layer, b.layer)) return;
                 const res = coldet.intersectCircleCircle(
                     a.pos,
                     a.lootRad,
@@ -55,8 +51,8 @@ export class LootBarn {
                 const minForce = 0.125;
                 const forceA = math.max(res.pen / a.lootRad, minForce) * forceFactor;
                 const forceB = math.max(res.pen / b.lootRad, minForce) * forceFactor;
-                v2.set(a.pos, v2.sub(a.pos, v2.mul(res.dir, forceA * dt)));
-                v2.set(b.pos, v2.add(b.pos, v2.mul(res.dir, forceB * dt)));
+                v2.addScaledInPlace(a.pos, res.dir, -forceA * dt);
+                v2.addScaledInPlace(b.pos, res.dir, forceB * dt);
             },
         );
 
@@ -338,7 +334,7 @@ export class Loot extends BaseGameObject {
         // make loots "sleep" if they are not moving
         // `forceUpdate` is set when obstacles around the loot change their colliders
         const shouldUpdate = this.forceUpdate
-            || !v2.eq(this.vel, v2.create(0, 0), 0.01)
+            || !v2.eq(this.vel, ZERO, 0.01)
             || !v2.eq(this.lastClientPos, this.pos, 0.01);
 
         if (!shouldUpdate) {
@@ -346,8 +342,8 @@ export class Loot extends BaseGameObject {
         }
         this.forceUpdate = false;
 
-        v2.set(this.vel, v2.mul(this.vel, 1 / (1 + dt * 2.5)));
-        v2.set(this.pos, v2.add(this.pos, v2.mul(this.vel, dt)));
+        v2.scaleInPlace(this.vel, 1 / (1 + dt * 2.5));
+        v2.addScaledInPlace(this.pos, this.vel, dt);
 
         const originalLayer = this.layer;
 
@@ -381,13 +377,7 @@ export class Loot extends BaseGameObject {
                         this.rad,
                     );
                     if (collision) {
-                        v2.set(
-                            this.pos,
-                            v2.add(
-                                this.pos,
-                                v2.mul(collision.dir, collision.pen + 0.001),
-                            ),
-                        );
+                        v2.addScaledInPlace(this.pos, collision.dir, collision.pen + 0.001);
                     }
                     break;
                 }
@@ -487,7 +477,7 @@ export class Loot extends BaseGameObject {
     }
 
     pushLoot(dir: Vec2, velocity: number): void {
-        v2.set(this.vel, v2.add(this.vel, v2.mul(dir, velocity)));
+        v2.addScaledInPlace(this.vel, dir, velocity);
     }
 
     override destroy() {

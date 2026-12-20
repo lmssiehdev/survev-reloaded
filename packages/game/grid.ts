@@ -1,3 +1,4 @@
+import { ObjectType } from "@survev/shared/net/objectSerializeFns.ts";
 import type { AABB, Collider } from "@survev/shared/utils/coldet.ts";
 import { collider } from "@survev/shared/utils/collider.ts";
 import { math } from "@survev/shared/utils/math.ts";
@@ -8,14 +9,25 @@ import type { Loot } from "./objects/loot.ts";
 
 interface GameObject {
     __id: number;
+    __type?: ObjectType;
     __gridBounds: { min: Vec2; max: Vec2 };
     __onGrid: boolean;
     bounds: AABB;
     pos: Vec2;
 }
 
+/** Cell coverage and last observed grid revision for one caller's circle query. */
+export class CircleQuery {
+    minX = -1;
+    minY = -1;
+    maxX = -1;
+    maxY = -1;
+    revision = 0;
+}
+
 /** one past the largest object id ObjectRegister hands out */
 const ID_LIMIT = 65536;
+const EMPTY_IDS: readonly number[] = [];
 
 /**
  * A Grid to filter collision detection of game objects
@@ -33,11 +45,18 @@ export class Grid<T extends GameObject = GameObject> {
     readonly cells: number[][];
     private readonly _stride: number;
 
+    // Occupancy and ground checks only need these two subsets. Mirror the main
+    // cell order, including ties between surfaces, and allocate a list on first use.
+    private readonly playerCells: number[][];
+    private readonly surfaceCells: number[][];
+
     /** set by ObjectRegister; ids in cells always resolve to a live object */
     idToObj: Array<T | null> = [];
 
     private readonly _queryStamp = new Uint32Array(ID_LIMIT);
     private nextQueryId = 1;
+    private revision = 0;
+    private readonly changedAt: Float64Array;
 
     /** which clients' cameras cover which objects; every cell change below keeps it in sync */
     readonly interest: Interest;
@@ -48,12 +67,25 @@ export class Grid<T extends GameObject = GameObject> {
 
         this._stride = this.height + 1;
         this.cells = Array.from({ length: (this.width + 1) * this._stride }, () => []);
+        this.playerCells = new Array(this.cells.length);
+        this.surfaceCells = new Array(this.cells.length);
+        this.changedAt = new Float64Array(this.cells.length);
         this.interest = new Interest(this, this.cells.length, this._stride, ID_LIMIT);
     }
 
-    /** ids in cell (x, y), in query order; x in [0, width], y in [0, height]. Don't mutate. */
-    cellIds(x: number, y: number): readonly number[] {
-        return this.cells[x * this._stride + y];
+    private subsetCells(obj: T) {
+        const type = obj.__type;
+        if (type === ObjectType.Player) return this.playerCells;
+        if (type === ObjectType.Building || type === ObjectType.Decal) return this.surfaceCells;
+        return undefined;
+    }
+
+    cellPlayers(x: number, y: number): readonly number[] {
+        return this.playerCells[x * this._stride + y] ?? EMPTY_IDS;
+    }
+
+    cellSurfaces(x: number, y: number): readonly number[] {
+        return this.surfaceCells[x * this._stride + y] ?? EMPTY_IDS;
     }
 
     cellX(x: number): number {
@@ -73,7 +105,7 @@ export class Grid<T extends GameObject = GameObject> {
         this.updateObject(obj);
         if (!obj.__onGrid) {
             const b = obj.__gridBounds;
-            this._insert(obj.__id, b.min.x, b.min.y, b.max.x, b.max.y);
+            this._insert(obj, b.min.x, b.min.y, b.max.x, b.max.y);
             obj.__onGrid = true;
             // clients whose camera covers its cells start seeing it
             this.interest.objectMoved(obj.__id, b.min.x, b.min.y, b.max.x, b.max.y);
@@ -98,6 +130,14 @@ export class Grid<T extends GameObject = GameObject> {
             objBounds.min.x === minX && objBounds.min.y === minY && objBounds.max.x === maxX
             && objBounds.max.y === maxY
         ) {
+            // An obstacle can move, rotate or change size inside its current cells.
+            if (obj.__onGrid && obj.__type === ObjectType.Obstacle) {
+                for (let x = minX; x <= maxX; x++) {
+                    for (let y = minY; y <= maxY; y++) {
+                        this.changedAt[x * this._stride + y] = ++this.revision;
+                    }
+                }
+            }
             return;
         }
 
@@ -113,19 +153,23 @@ export class Grid<T extends GameObject = GameObject> {
         if (!obj.__id) return;
 
         // Add it to all grid cells that it intersects
-        this._insert(obj.__id, minX, minY, maxX, maxY);
+        this._insert(obj, minX, minY, maxX, maxY);
         obj.__onGrid = true;
         // only clients whose camera covered its old cells but not its new ones, or the reverse, get told
         this.interest.objectMoved(obj.__id, minX, minY, maxX, maxY);
     }
 
-    private _insert(id: number, minX: number, minY: number, maxX: number, maxY: number): void {
+    private _insert(obj: T, minX: number, minY: number, maxX: number, maxY: number): void {
         const cells = this.cells;
         const stride = this._stride;
+        const id = obj.__id;
+        const subset = this.subsetCells(obj);
         for (let x = minX; x <= maxX; x++) {
             const row = x * stride;
             for (let y = minY; y <= maxY; y++) {
                 cells[row + y].push(id);
+                if (subset) (subset[row + y] ??= []).push(id);
+                this.changedAt[row + y] = ++this.revision;
             }
         }
     }
@@ -145,6 +189,7 @@ export class Grid<T extends GameObject = GameObject> {
     private _removeFromCells(obj: T): void {
         const { min, max } = obj.__gridBounds;
         const id = obj.__id;
+        const subset = this.subsetCells(obj);
         const cells = this.cells;
         const stride = this._stride;
         for (let x = min.x; x <= max.x; x++) {
@@ -156,6 +201,11 @@ export class Grid<T extends GameObject = GameObject> {
                 if (i < 0) continue;
                 for (; i < len - 1; i++) cell[i] = cell[i + 1];
                 cell.length = len - 1;
+                if (subset) {
+                    const ids = subset[row + y];
+                    ids.splice(ids.indexOf(id), 1);
+                }
+                this.changedAt[row + y] = ++this.revision;
             }
         }
         min.x =
@@ -176,9 +226,12 @@ export class Grid<T extends GameObject = GameObject> {
         return queryId;
     }
 
-    /** appends the deduped objects of cells [minX, maxX] x [minY, maxY], x-major */
+    /** Fills out with the deduped objects of cells [minX, maxX] x [minY, maxY], x-major. */
     private _collect(minX: number, minY: number, maxX: number, maxY: number, out: T[]): T[] {
-        out.length = 0;
+        if (minX === maxX && minY === maxY) {
+            return this._collectCell(minX, minY, out);
+        }
+        let count = 0;
         const queryId = this._newQuery();
         const stamp = this._queryStamp;
         const idToObj = this.idToObj;
@@ -193,12 +246,37 @@ export class Grid<T extends GameObject = GameObject> {
                     const id = cell[i];
                     if (stamp[id] === queryId) continue;
                     stamp[id] = queryId;
-                    out.push(idToObj[id]!);
+                    out[count++] = idToObj[id]!;
                 }
             }
         }
 
+        if (out.length !== count) out.length = count;
         return out;
+    }
+
+    /** Refresh candidates if the covered cells, their membership or obstacle geometry changed. */
+    refreshCircle(pos: Vec2, rad: number, cache: CircleQuery, out: T[]): boolean {
+        const minX = this.cellX(pos.x - rad);
+        const minY = this.cellY(pos.y - rad);
+        const maxX = this.cellX(pos.x + rad);
+        const maxY = this.cellY(pos.y + rad);
+        if (minX === cache.minX && minY === cache.minY && maxX === cache.maxX && maxY === cache.maxY) {
+            let lastChange = 0;
+            for (let x = minX; x <= maxX; x++) {
+                for (let y = minY; y <= maxY; y++) {
+                    lastChange = Math.max(lastChange, this.changedAt[x * this._stride + y]);
+                }
+            }
+            if (lastChange <= cache.revision) return false;
+        }
+        cache.minX = minX;
+        cache.minY = minY;
+        cache.maxX = maxX;
+        cache.maxY = maxY;
+        cache.revision = this.revision;
+        this._collect(minX, minY, maxX, maxY, out);
+        return true;
     }
 
     /**
@@ -210,13 +288,21 @@ export class Grid<T extends GameObject = GameObject> {
      * @return An array with the objects near this collider
      */
     intersectCollider(coll: Collider, out: T[] = []): T[] {
-        const aabb = collider.toAabb(coll);
-
+        if (coll.type === collider.Type.Circle) {
+            const { pos, rad } = coll;
+            return this._collect(
+                this.cellX(pos.x - rad),
+                this.cellY(pos.y - rad),
+                this.cellX(pos.x + rad),
+                this.cellY(pos.y + rad),
+                out,
+            );
+        }
         return this._collect(
-            this.cellX(aabb.min.x),
-            this.cellY(aabb.min.y),
-            this.cellX(aabb.max.x),
-            this.cellY(aabb.max.y),
+            this.cellX(coll.min.x),
+            this.cellY(coll.min.y),
+            this.cellX(coll.max.x),
+            this.cellY(coll.max.y),
             out,
         );
     }
@@ -231,41 +317,16 @@ export class Grid<T extends GameObject = GameObject> {
         return this._collect(min.x, min.y, max.x, max.y, out);
     }
 
-    intersectAABBSet(aabb: AABB): Set<T> {
-        const minX = this.cellX(aabb.min.x);
-        const minY = this.cellY(aabb.min.y);
-        const maxX = this.cellX(aabb.max.x);
-        const maxY = this.cellY(aabb.max.y);
-
-        const objects = new Set<T>();
-        const queryId = this._newQuery();
-        const stamp = this._queryStamp;
-        const idToObj = this.idToObj;
-        const cells = this.cells;
-        const stride = this._stride;
-
-        for (let x = minX; x <= maxX; x++) {
-            const row = x * stride;
-            for (let y = minY; y <= maxY; y++) {
-                const cell = cells[row + y];
-                for (let i = 0; i < cell.length; i++) {
-                    const id = cell[i];
-                    if (stamp[id] === queryId) continue;
-                    stamp[id] = queryId;
-                    objects.add(idToObj[id]!);
-                }
-            }
-        }
-
-        return objects;
-    }
-
     /** @param out optional reused result array, cleared first */
     intersectPos(pos: Vec2, out: T[] = []): T[] {
-        const cell = this.cells[this.cellX(pos.x) * this._stride + this.cellY(pos.y)];
+        return this._collectCell(this.cellX(pos.x), this.cellY(pos.y), out);
+    }
+
+    private _collectCell(x: number, y: number, out: T[]): T[] {
+        const cell = this.cells[x * this._stride + y];
         const idToObj = this.idToObj;
-        out.length = 0;
-        for (let i = 0; i < cell.length; i++) out.push(idToObj[cell[i]]!);
+        for (let i = 0; i < cell.length; i++) out[i] = idToObj[cell[i]]!;
+        if (out.length !== cell.length) out.length = cell.length;
         return out;
     }
 
@@ -341,24 +402,23 @@ export class Grid<T extends GameObject = GameObject> {
 }
 
 /**
- * Hash grid optimized for loot to loot collision.
+ * Row-major grid for loot collision pairs.
  * @link https://github.com/reu/broadphase.js/blob/master/src/hash-grid.js
- *
- * Implements the space partitioning algorithim for better performance.
- * @see http://en.wikipedia.org/wiki/Space_partitioning
  */
-export class HashGrid<T extends Loot = Loot> {
+export class HashGrid<T extends Pick<Loot, "pos" | "lootRad" | "destroyed"> = Loot> {
     width: number;
     height: number;
-
     cellSize: number;
-
     rows: number;
     cols: number;
-    /** cell (x, y) is cells[y * cols + x]; only cells inside rows x cols, the only ones ever checked */
-    private readonly cells: T[][];
-    /** one bit per cell filled this check; walking the words in order visits filled cells row-major */
-    private readonly touched: Uint32Array;
+
+    // Four cell coordinates per loot array index: xMin, xMax, yMin, yMax. A destroyed
+    // item has xMin = -1. Only the first counts[idx] entries of each cell are live.
+    private readonly bounds: number[] = [];
+    private readonly cells: number[][];
+    private readonly counts: Uint32Array;
+    /** One bit per cell with at least two items, visited in row-major order. */
+    private readonly crowded: Uint32Array;
 
     constructor(width: number, height: number, cellSize: number) {
         this.width = width;
@@ -370,86 +430,87 @@ export class HashGrid<T extends Loot = Loot> {
         this.cols = Math.ceil(this.width / this.cellSize);
 
         this.cells = Array.from({ length: this.rows * this.cols }, () => []);
-        this.touched = new Uint32Array((this.rows * this.cols + 31) >>> 5);
+        this.counts = new Uint32Array(this.cells.length);
+        this.crowded = new Uint32Array((this.rows * this.cols + 31) >>> 5);
     }
 
     /**
-     * Checks for collision using spatial grid hashing.
-     *
-     * Visits only the cells some loot landed in, in the same row-major order and with the same
-     * per-cell insertion order as walking every cell, so the same pairs resolve in the same order.
-     * Cells outside rows x cols were never checked, so loot isn't stored there at all.
-     *
-     * @param loots thie list of particles to check collisions.
-     * @param comparator the function that, given two objects, return if they are colliding or not.
-     * @param resolver the collision resolver which will receive each collision pair occurrence.
+     * Cache cell membership only. Use indices so replacements or reordering within a
+     * cell still visit the current loot in insertion order. Each shared cell must
+     * resolve the pair again, as earlier collisions can change either position.
      */
-    check(
-        loots: T[],
-        comparator: (a: T, b: T) => boolean,
-        resolver: (a: T, b: T) => void,
-    ) {
+    check(loots: T[], resolver: (a: T, b: T) => void) {
         const length = loots.length;
-        const { cells, touched, rows, cols, cellSize } = this;
+        const { cells, crowded, rows, cols, cellSize, bounds } = this;
+        let changed = bounds.length !== length * 4;
 
         for (let i = 0; i < length; i++) {
             const loot = loots[i];
-            if (loot.destroyed) continue;
+            const offset = i * 4;
+            if (loot.destroyed) {
+                if (bounds[offset] !== -1) changed = true;
+                bounds[offset] = -1;
+                continue;
+            }
 
             const xMin = Math.max(((loot.pos.x - loot.lootRad) / cellSize) << 0, 0);
             const xMax = Math.min(((loot.pos.x + loot.lootRad) / cellSize) << 0, cols - 1);
             const yMin = Math.max(((loot.pos.y - loot.lootRad) / cellSize) << 0, 0);
             const yMax = Math.min(((loot.pos.y + loot.lootRad) / cellSize) << 0, rows - 1);
 
-            for (let y = yMin; y <= yMax; y++) {
-                for (let x = xMin; x <= xMax; x++) {
-                    const idx = y * cols + x;
-                    const cell = cells[idx];
-                    touched[idx >>> 5] |= 1 << (idx & 31);
-                    cell.push(loot);
-                }
+            if (
+                bounds[offset] === xMin && bounds[offset + 1] === xMax
+                && bounds[offset + 2] === yMin && bounds[offset + 3] === yMax
+            ) {
+                continue;
             }
+            bounds[offset] = xMin;
+            bounds[offset + 1] = xMax;
+            bounds[offset + 2] = yMin;
+            bounds[offset + 3] = yMax;
+            changed = true;
         }
 
-        for (let w = 0; w < touched.length; w++) {
-            let bits = touched[w];
-            if (bits === 0) continue;
-            touched[w] = 0;
+        if (changed) {
+            bounds.length = length * 4;
+            this.rebuild();
+        }
+
+        for (let w = 0; w < crowded.length; w++) {
+            let bits = crowded[w];
             while (bits !== 0) {
                 const bit = bits & -bits;
                 bits ^= bit;
-                const cell = cells[(w << 5) | bitIndex(bit)];
-                this.bruteForceCheck(cell, comparator, resolver);
-                cell.length = 0;
+                const idx = (w << 5) | bitIndex(bit);
+                const cell = cells[idx];
+                const count = this.counts[idx];
+                for (let i = 0; i < count - 1; i++) {
+                    const a = loots[cell[i]];
+                    for (let j = i + 1; j < count; j++) {
+                        const b = loots[cell[j]];
+                        resolver(a, b);
+                    }
+                }
             }
         }
     }
 
-    /**
-     * The most basic implementation of collision detection, although it is suitable for lots of cases,
-     * specially if your system has few particles (< 100).
-     *
-     * @param loots thie list of particles to check collisions.
-     * @param comparator the function that, given two objects, return if they are colliding or not.
-     * @param resolver the collision resolver which will receive each collision pair occurrence.
-     */
-    bruteForceCheck(
-        loots: T[],
-        comparator: (a: T, b: T) => boolean,
-        resolver: (a: T, b: T) => void,
-    ) {
-        const length = loots.length;
-
-        if (length < 2) return;
-
-        for (let i = 0; i < length; i++) {
-            const p1 = loots[i];
-
-            for (let j = i + 1; j < length; j++) {
-                const p2 = loots[j];
-
-                if (comparator(p1, p2)) {
-                    resolver(p1, p2);
+    private rebuild() {
+        const { bounds, counts, cells, crowded, cols } = this;
+        counts.fill(0);
+        crowded.fill(0);
+        for (let offset = 0; offset < bounds.length; offset += 4) {
+            const xMin = bounds[offset];
+            if (xMin === -1) continue;
+            const xMax = bounds[offset + 1];
+            const yMin = bounds[offset + 2];
+            const yMax = bounds[offset + 3];
+            for (let y = yMin; y <= yMax; y++) {
+                for (let x = xMin; x <= xMax; x++) {
+                    const idx = y * cols + x;
+                    const n = counts[idx]++;
+                    cells[idx][n] = offset / 4;
+                    if (n === 1) crowded[idx >>> 5] |= 1 << (idx & 31);
                 }
             }
         }

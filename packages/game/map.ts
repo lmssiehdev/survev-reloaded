@@ -18,7 +18,6 @@ import { v2, type Vec2 } from "@survev/shared/utils/v2.ts";
 import type { Game } from "./game.ts";
 import type { Group, Team } from "./group.ts";
 import { Building } from "./objects/building.ts";
-import type { GameObject } from "./objects/gameObject.ts";
 import { Obstacle } from "./objects/obstacle.ts";
 import type { Player } from "./objects/player.ts";
 import { Structure } from "./objects/structure.ts";
@@ -175,10 +174,6 @@ export class MapGrid<T extends GridCollider = GridCollider> {
         };
     }
 }
-
-/** scratch results of the single-cell surface queries; their loops only read, never re-enter */
-const SCRATCH_SURFACE_OBJS: GameObject[] = [];
-const SCRATCH_WATER_OBJS: GameObject[] = [];
 
 export class GameMap {
     game: Game;
@@ -2297,6 +2292,7 @@ export class GameMap {
     }
 
     clampToMapBounds(pos: Vec2, rad = 0) {
+        if (pos.x > rad && pos.y > rad && pos.x < this.width - rad && pos.y < this.height - rad) return;
         v2.set(
             pos,
             math.v2Clamp(
@@ -2312,58 +2308,8 @@ export class GameMap {
             return { type, river };
         };
 
-        const objs = this.game.grid.intersectPos(pos, SCRATCH_SURFACE_OBJS);
-
-        // Check decals
-        for (let i = 0; i < objs.length; i++) {
-            const decal = objs[i];
-            if (decal.__type !== ObjectType.Decal) continue;
-            if (!decal.surface) {
-                continue;
-            }
-
-            if (
-                util.sameLayer(decal.layer, layer)
-                && collider.intersectCircle(decal.collider!, pos, 0.0001)
-            ) {
-                return groundSurface(decal.surface);
-            }
-        }
-
-        // Check buildings
-        let surface = null;
-        let zIdx = 0;
-        const onStairs = layer & 0x2;
-
-        for (let i = 0; i < objs.length; i++) {
-            const building = objs[i];
-            if (building.__type !== ObjectType.Building) continue;
-            if (building.zIdx < zIdx) {
-                continue;
-            }
-            // Prioritize layer0 building surfaces when on stairs
-            if (
-                (building.layer !== layer && !onStairs)
-                || (building.layer === 1 && onStairs)
-            ) {
-                continue;
-            }
-            for (let j = 0; j < building.surfaces.length; j++) {
-                const s = building.surfaces[j];
-                for (let k = 0; k < s.colliders.length; k++) {
-                    const res = collider.intersectCircle(s.colliders[k], pos, 0.0001);
-                    if (res) {
-                        zIdx = building.zIdx;
-                        surface = s;
-                        break;
-                    }
-                }
-            }
-        }
-
-        if (surface) {
-            return groundSurface(surface.type);
-        }
+        const surface = this.getObjectSurface(pos, layer);
+        if (surface !== undefined) return groundSurface(surface);
 
         // Check rivers
         let onRiverShore = false;
@@ -2396,16 +2342,18 @@ export class GameMap {
         return groundSurface("water");
     }
 
-    // like getGroundSurface but optimized for water
-    isOnWater(pos: Vec2, layer: number) {
-        const objs = this.game.grid.intersectPos(pos, SCRATCH_WATER_OBJS);
+    /** Decals take priority over building floors. Later floors win ties at the same z index. */
+    private getObjectSurface(pos: Vec2, layer: number): string | undefined {
+        const grid = this.game.grid;
+        const ids = grid.cellSurfaces(grid.cellX(pos.x), grid.cellY(pos.y));
 
-        let surface = null;
+        let surface: string | undefined;
         let zIdx = 0;
         const onStairs = layer & 0x2;
 
-        for (let i = 0; i < objs.length; i++) {
-            const obj = objs[i];
+        for (let i = 0; i < ids.length; i++) {
+            const id = ids[i];
+            const obj = grid.idToObj[id]!;
 
             // Check decals
             if (obj.__type === ObjectType.Decal) {
@@ -2416,7 +2364,7 @@ export class GameMap {
                     util.sameLayer(obj.layer, layer)
                     && collider.intersectCircle(obj.collider!, pos, 0.0001)
                 ) {
-                    return obj.surface === "water";
+                    return obj.surface;
                 }
                 continue;
             }
@@ -2436,19 +2384,25 @@ export class GameMap {
             for (let j = 0; j < obj.surfaces.length; j++) {
                 const s = obj.surfaces[j];
                 for (let k = 0; k < s.colliders.length; k++) {
-                    const res = collider.intersectCircle(s.colliders[k], pos, 0.0001);
-                    if (res) {
+                    const c = s.colliders[k];
+                    const hit = c.type === collider.Type.Circle
+                        ? coldet.testCircleCircle(c.pos, c.rad, pos, 0.0001)
+                        : coldet.testCircleAabb(pos, 0.0001, c.min, c.max);
+                    if (hit) {
                         zIdx = obj.zIdx;
-                        surface = s;
+                        surface = s.type;
                         break;
                     }
                 }
             }
         }
 
-        if (surface) {
-            return surface.type === "water";
-        }
+        return surface;
+    }
+
+    isOnWater(pos: Vec2, layer: number) {
+        const surface = this.getObjectSurface(pos, layer);
+        if (surface !== undefined) return surface === "water";
 
         // Check rivers
         if (layer !== 1) {
@@ -2464,11 +2418,13 @@ export class GameMap {
             }
         }
 
-        if (this.shoreBands.contains(pos.x, pos.y)) {
+        // The jagged shore can only deviate from the inset rectangle by shoreVariation.
+        // Leave the entire boundary strip to the exact polygon test.
+        const inset = this.shoreInset + GameConfig.map.shoreVariation;
+        if (pos.x > inset && pos.y > inset && pos.x < this.width - inset && pos.y < this.height - inset) {
             return false;
         }
-
-        return true;
+        return !this.shoreBands.contains(pos.x, pos.y);
     }
 
     isAabbOnWater(aabb: AABB): boolean {

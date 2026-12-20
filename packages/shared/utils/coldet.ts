@@ -147,11 +147,9 @@ export const coldet = {
     },
 
     testCircleAabb(pos: Vec2, rad: number, min: Vec2, max: Vec2) {
-        const cpt = v2.create(
-            math.clamp(pos.x, min.x, max.x),
-            math.clamp(pos.y, min.y, max.y),
-        );
-        const dstSqr = v2.lengthSqr(v2.sub(pos, cpt));
+        const dx = pos.x - math.clamp(pos.x, min.x, max.x);
+        const dy = pos.y - math.clamp(pos.y, min.y, max.y);
+        const dstSqr = dx * dx + dy * dy;
         return (
             dstSqr < rad * rad
             || (pos.x >= min.x && pos.x <= max.x && pos.y >= min.y && pos.y <= max.y)
@@ -160,7 +158,9 @@ export const coldet = {
 
     testCircleCircle(pos0: Vec2, rad0: number, pos1: Vec2, rad1: number) {
         const rad = rad0 + rad1;
-        return v2.lengthSqr(v2.sub(pos1, pos0)) < rad * rad;
+        const dx = pos1.x - pos0.x;
+        const dy = pos1.y - pos0.y;
+        return dx * dx + dy * dy < rad * rad;
     },
 
     testAabbAabb(min0: Vec2, max0: Vec2, min1: Vec2, max1: Vec2) {
@@ -354,12 +354,13 @@ export const coldet = {
 
     intersectCircleCircle(pos0: Vec2, rad0: number, pos1: Vec2, rad1: number) {
         const r = rad0 + rad1;
-        const toP1 = v2.sub(pos1, pos0);
-        const distSqr = v2.lengthSqr(toP1);
+        const dx = pos1.x - pos0.x;
+        const dy = pos1.y - pos0.y;
+        const distSqr = dx * dx + dy * dy;
         if (distSqr < r * r) {
             const dist = Math.sqrt(distSqr);
             return {
-                dir: dist > 0.00001 ? v2.div(toP1, dist) : v2.create(1.0, 0.0),
+                dir: dist > 0.00001 ? v2.create(dx / dist, dy / dist) : v2.create(1.0, 0.0),
                 pen: r - dist,
             };
         }
@@ -384,17 +385,13 @@ export const coldet = {
                 pen: -yp,
             };
         }
-        const cpt = v2.create(
-            math.clamp(pos.x, min.x, max.x),
-            math.clamp(pos.y, min.y, max.y),
-        );
-        const dir = v2.sub(pos, cpt);
-
-        const dstSqr = v2.lengthSqr(dir);
+        const dx = pos.x - math.clamp(pos.x, min.x, max.x);
+        const dy = pos.y - math.clamp(pos.y, min.y, max.y);
+        const dstSqr = dx * dx + dy * dy;
         if (dstSqr < rad * rad) {
             const dst = Math.sqrt(dstSqr);
             return {
-                dir: dst > 0.0001 ? v2.div(dir, dst) : v2.create(1.0, 0.0),
+                dir: dst > 0.0001 ? v2.create(dx / dst, dy / dst) : v2.create(1.0, 0.0),
                 pen: rad - dst,
             };
         }

@@ -150,3 +150,13 @@ test("Abort tells the players why", () => {
     expect(socket.closeReason).toBe("server_restart");
     expect(runner.game).toBeUndefined();
 });
+
+test("a delayed socket close cannot report the previous match after reuse", () => {
+    const { runner, lastData } = createRunner();
+    const socket = joinPlayer(runner);
+    runner.game!.stop();
+    runner.create("second", { mapName: "test_normal", teamMode: TeamMode.Solo });
+    runner.socketClosed(socket);
+    expect(lastData()).toMatchObject({ id: "second", stopped: false });
+    expect(runner.game?.id).toBe("second");
+});

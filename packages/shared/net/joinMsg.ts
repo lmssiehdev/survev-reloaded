@@ -1,7 +1,9 @@
+import { GameConfig } from "../gameConfig.ts";
 import { type AbstractMsg, type BitStream, Constants } from "./net.ts";
 
 export class JoinMsg implements AbstractMsg {
     protocol = 0;
+    compactUpdates = false;
     joinToken = "";
     name = "";
     useTouch = false;
@@ -34,10 +36,17 @@ export class JoinMsg implements AbstractMsg {
         s.writeArray(this.loadout.emotes, 8, (emote) => {
             s.writeGameType(emote);
         });
+        // Legacy servers ignore trailing bytes. Legacy clients send only alignment padding.
+        if (this.compactUpdates) {
+            s.writeAlignToNextByte();
+            s.writeUint8(1);
+        }
     }
 
     deserialize(s: BitStream) {
         this.protocol = s.readUint32();
+        // Older clients may have an incompatible body. Let the server report the version mismatch.
+        if (this.protocol !== GameConfig.protocolVersion) return;
         this.joinToken = s.readString();
 
         this.name = s.readString(Constants.PlayerNameMaxLen);
@@ -53,5 +62,7 @@ export class JoinMsg implements AbstractMsg {
         this.loadout.emotes = s.readArray(8, () => {
             return s.readGameType();
         });
+        s.readAlignToNextByte();
+        this.compactUpdates = s.bitsLeft === 8 && s.readUint8() === 1;
     }
 }
