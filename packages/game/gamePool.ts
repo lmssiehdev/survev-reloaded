@@ -12,15 +12,11 @@ export enum HandleState {
     Running,
 }
 
-/**
- * A GameRunner running somewhere else (a child process, a worker),
- * known only through the messages it sends. Runners are reused for the next game
- */
-export abstract class GameHandle {
-    gameData: GameData = {
-        id: "",
-        teamMode: 0 as TeamMode,
-        mapName: "" as MapDefKey,
+function emptyGameData(id = "", config?: GameMode): GameData {
+    return {
+        id,
+        teamMode: config?.teamMode ?? (0 as TeamMode),
+        mapName: config?.mapName ?? ("" as MapDefKey),
         canJoin: false,
         aliveCount: 0,
         startedTime: 0,
@@ -28,6 +24,14 @@ export abstract class GameHandle {
         timeRunning: 0,
         livingPlayers: [],
     };
+}
+
+/**
+ * A GameRunner running somewhere else (a child process, a worker),
+ * known only through the messages it sends. Runners are reused for the next game
+ */
+export abstract class GameHandle {
+    gameData: GameData = emptyGameData();
 
     state = HandleState.Idle;
 
@@ -39,7 +43,7 @@ export abstract class GameHandle {
     /** find_game requests waiting for the game to be created, called with false if the runner dies first */
     onCreatedCbs: Array<(created: boolean) => void> = [];
 
-    avaliableSlots = 0;
+    availableSlots = 0;
 
     reusedCount = 0;
 
@@ -54,14 +58,11 @@ export abstract class GameHandle {
             id,
             config,
         });
-        this.gameData.id = id;
-        this.gameData.teamMode = config.teamMode;
-        this.gameData.mapName = config.mapName;
-        this.gameData.stopped = false;
+        this.gameData = emptyGameData(id, config);
         this.state = HandleState.CreatingGame;
 
         const mapDef = MapDefs[this.gameData.mapName];
-        this.avaliableSlots = mapDef.gameMode.maxPlayers;
+        this.availableSlots = mapDef.gameMode.maxPlayers;
 
         this.reusedCount++;
     }
@@ -69,15 +70,16 @@ export abstract class GameHandle {
     addJoinTokens(tokens: FindGamePrivateBody["playerData"], autoFill: boolean) {
         this.send({
             type: ProcessMsgType.AddJoinToken,
+            id: this.gameData.id,
             autoFill,
             tokens,
         });
-        this.avaliableSlots--;
     }
 
     addSpectateToken(token: string, data: SpectateTokenData) {
         this.send({
             type: ProcessMsgType.AddSpectateToken,
+            id: this.gameData.id,
             token,
             data,
         });
@@ -107,8 +109,15 @@ export abstract class GamePool<T extends GameHandle> {
     /** stops a runner, which must call remove() once it's gone */
     protected abstract kill(handle: T, reason: "unresponsive" | "stale"): void;
 
+    private timer?: ReturnType<typeof setInterval>;
+
     start() {
-        setInterval(() => this.tick(), 5000);
+        this.timer ??= setInterval(() => this.tick(), 5000);
+    }
+
+    stop() {
+        clearInterval(this.timer);
+        this.timer = undefined;
     }
 
     tick() {
@@ -146,35 +155,26 @@ export abstract class GamePool<T extends GameHandle> {
     }
 
     handleMsg(handle: T, msg: ProcessMsg) {
+        // A delayed update must never rename a reused runner or revive a removed one.
+        if (msg.type === ProcessMsgType.UpdateData && this.gameById.get(msg.id) !== handle) return;
         handle.lastMsgTime = Date.now();
+        if (msg.type !== ProcessMsgType.UpdateData || handle.state === HandleState.Idle) return;
 
-        switch (msg.type) {
-            case ProcessMsgType.UpdateData:
-                if (handle.state === HandleState.CreatingGame && msg.canJoin) {
-                    handle.state = HandleState.Running;
-                    for (const cb of handle.onCreatedCbs) {
-                        cb(true);
-                    }
-                    handle.onCreatedCbs.length = 0;
-                    if (handle.reusedCount === 1) {
-                        this.logger.info("game.proc.ready", {
-                            ...handle.logProps(),
-                            gameId: handle.gameData.id,
-                            ms: Date.now() - handle.createdTime,
-                        });
-                    }
-                }
-
-                if (handle.gameData.id !== msg.id) {
-                    this.gameById.delete(handle.gameData.id);
-                    this.gameById.set(msg.id, handle);
-                }
-                handle.gameData = msg;
-                if (handle.gameData.stopped) {
-                    handle.stoppedTime = Date.now();
-                    handle.state = HandleState.Idle;
-                }
-                break;
+        handle.gameData = msg;
+        if (msg.stopped) {
+            handle.stoppedTime = Date.now();
+            handle.state = HandleState.Idle;
+            for (const cb of handle.onCreatedCbs.splice(0)) cb(false);
+        } else if (handle.state === HandleState.CreatingGame && msg.canJoin) {
+            handle.state = HandleState.Running;
+            for (const cb of handle.onCreatedCbs.splice(0)) cb(true);
+            if (handle.reusedCount === 1) {
+                this.logger.info("game.proc.ready", {
+                    ...handle.logProps(),
+                    gameId: msg.id,
+                    ms: Date.now() - handle.createdTime,
+                });
+            }
         }
     }
 
@@ -218,19 +218,18 @@ export abstract class GamePool<T extends GameHandle> {
     }
 
     async findGame(body: FindGamePrivateBody): Promise<T | undefined> {
-        let handle: T | undefined = this.games
-            .filter((handle) => {
-                const game = handle.gameData;
-                return (
-                    (game.canJoin || handle.state === HandleState.CreatingGame)
-                    && handle.avaliableSlots > 0
-                    && game.teamMode === body.teamMode
-                    && game.mapName === body.mapName
-                );
-            })
-            .sort((a, b) => {
-                return a.gameData.startedTime - b.gameData.startedTime;
-            })[0];
+        const size = body.playerData.length;
+        const map = MapDefs[body.mapName as MapDefKey];
+        if (!map?.gameMode || !size || size > map.gameMode.maxPlayers) return undefined;
+
+        let handle: T | undefined;
+        for (const candidate of this.games) {
+            const game = candidate.gameData;
+            if (candidate.state === HandleState.Idle || candidate.availableSlots < size) continue;
+            if (!game.canJoin && candidate.state !== HandleState.CreatingGame) continue;
+            if (game.teamMode !== body.teamMode || game.mapName !== body.mapName) continue;
+            if (!handle || game.startedTime < handle.gameData.startedTime) handle = candidate;
+        }
 
         if (!handle) {
             handle = this.newGame({
@@ -243,8 +242,8 @@ export abstract class GamePool<T extends GameHandle> {
             return undefined;
         }
 
-        // if the game has not finished creating
-        // wait for it to be created to send the find game response
+        // Reserve the entire party before yielding to other matchmaking requests.
+        handle.availableSlots -= size;
         if (handle.state !== HandleState.Running) {
             const pending = handle;
             return await new Promise((resolve) => {

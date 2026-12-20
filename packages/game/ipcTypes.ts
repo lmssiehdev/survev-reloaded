@@ -8,6 +8,7 @@ export enum ProcessMsgType {
     UpdateData,
     AddJoinToken,
     AddSpectateToken,
+    Shutdown,
 }
 
 export interface CreateGameMsg {
@@ -26,18 +27,21 @@ export interface UpdateDataMsg extends GameData {
 
 export interface AddJoinTokenMsg {
     type: ProcessMsgType.AddJoinToken;
+    id: string;
     autoFill: boolean;
     tokens: FindGamePrivateBody["playerData"];
 }
 
 export interface AddSpectateTokenMsg {
     type: ProcessMsgType.AddSpectateToken;
+    id: string;
     token: string;
     data: SpectateTokenData;
 }
 
 export type ProcessMsg =
     | CreateGameMsg
+    | { type: ProcessMsgType.Shutdown }
     | KeepAliveMsg
     | UpdateDataMsg
     | AddJoinTokenMsg

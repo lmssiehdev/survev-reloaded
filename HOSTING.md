@@ -67,6 +67,21 @@ git pull && docker compose up -d --build && docker image prune -f
 
 The Discord bot is optional: set its `DISCORD_*` variables, then `docker compose --profile bot up -d`.
 
+### Game worker isolation
+
+Each match has its own WebSocket port. By default the server reuses a separate Bun process
+for each concurrent match. To try one Bun Worker thread per match, set
+`GAME_WORKER_MODE=thread` in `.env` and restart the game server. In Docker, run
+`docker compose up -d --force-recreate game`. Keep the same port range and proxy settings.
+Set `GAME_WORKER_MODE=process` and restart to switch back.
+
+Threads share a process and have weaker crash isolation. A runtime crash can end every match
+on that server. Worker termination is experimental. Compare total server memory under load.
+The `rssMb` field is process-wide, so each thread reports the same process and summing those
+values overcounts memory. Use `port`, `threadId` and `gameId` to identify a match.
+
+Thread mode requires the normal JavaScript build. The server rejects thread mode with an AOT build.
+
 ### Optional native game workers
 
 Bun 1.5 can compile the per-match worker ahead of time to reduce startup time and memory use.

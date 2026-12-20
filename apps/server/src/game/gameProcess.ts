@@ -11,6 +11,7 @@ import { flushLogs, getLogger, installCrashHandlers, setupLogging, startProcessS
 import type { GameWsDisconnectReason } from "@survev/shared/types/api.ts";
 import type { ServerWebSocket } from "bun";
 import path from "node:path";
+import { parentPort, threadId, workerData } from "node:worker_threads";
 import { env } from "../env.ts";
 import { apiPrivateRouter, checkIp } from "../utils/apiRouter.ts";
 import { getIp } from "../utils/ip.ts";
@@ -19,7 +20,12 @@ import { LOST_GAME_DATA_DIR } from "../utils/types.ts";
 import { UWS_BACKPRESSURE_LIMIT } from "../utils/websocket.ts";
 import { type IdleSocketData, IdleSocketMonitor } from "./idleSockets.ts";
 
-const port = parseInt(process.argv[2]);
+const port: number = parentPort ? workerData.port : parseInt(process.argv[2]);
+
+function send(msg: ProcessMsg) {
+    if (parentPort) parentPort.postMessage(msg);
+    else if (process.connected) process.send!(msg);
+}
 
 // the child shares the parent's stdout, its records are told apart by app: "game-proc"
 await setupLogging(loggingOptions("game-proc", sharedEnv.REGION));
@@ -58,7 +64,7 @@ async function sendQuestProgress(userId: string, progress: QuestProgress) {
 
 const runner = new GameRunner({
     updateData(game) {
-        process.send!({ type: ProcessMsgType.UpdateData, ...game.getData() });
+        send({ type: ProcessMsgType.UpdateData, ...game.getData() });
     },
     gameOptions: serverGameOptions,
     saveGame(game) {
@@ -86,26 +92,29 @@ const runner = new GameRunner({
 // also a keep alive, the manager kills processes it hasn't heard from in 10 seconds
 setInterval(() => {
     if (runner.game) runner.game.updateData();
-    else process.send!({ type: ProcessMsgType.KeepAlive });
+    else send({ type: ProcessMsgType.KeepAlive });
 }, 5000);
 
-process.on("disconnect", async () => {
+async function shutdown() {
     procLogger.info("game.proc.parent_disconnected", { gameId: runner.game?.id });
     runner.abort("server_restart");
     await flushLogs();
     process.exit();
-});
+}
+if (!parentPort) process.on("disconnect", shutdown);
 
 // installCrashHandlers logs the crash and exits, this only tells the players
 process.on("uncaughtException", () => {
     runner.abort("server_crashed");
 });
 
-// one game per process; the windows are reset on every read, the game-lifetime stats are not
+// RSS is shared by all threads. Include the port and thread ID to identify each match.
 startProcessStats(() => {
     const game = runner.game;
-    if (!game) return { gameId: undefined, alivePlayers: 0 };
+    if (!game) return { port, threadId, gameId: undefined, alivePlayers: 0 };
     const stats = {
+        port,
+        threadId,
         gameId: game.id,
         alivePlayers: game.playerBarn.livingPlayers.length,
         ...flatStats("tick", game.tickWindow),
@@ -117,20 +126,23 @@ startProcessStats(() => {
 }, sharedEnv.PROCESS_STATS_MS);
 
 let lastMsgTime = Date.now();
-process.on("message", (msg: ProcessMsg) => {
+function onMessage(msg: ProcessMsg) {
     lastMsgTime = Date.now();
     switch (msg.type) {
         case ProcessMsgType.Create:
             runner.create(msg.id, msg.config);
             break;
         case ProcessMsgType.AddJoinToken:
-            runner.game?.addJoinTokens(msg.tokens, msg.autoFill);
+            if (runner.game?.id === msg.id) runner.game.addJoinTokens(msg.tokens, msg.autoFill);
             break;
         case ProcessMsgType.AddSpectateToken:
-            runner.game?.addSpectateToken(msg.token, msg.data);
+            if (runner.game?.id === msg.id) runner.game.addSpectateToken(msg.token, msg.data);
+            break;
+        case ProcessMsgType.Shutdown:
+            void shutdown();
             break;
     }
-});
+}
 
 setInterval(async () => {
     if (Date.now() - lastMsgTime > 10000) {
@@ -141,6 +153,7 @@ setInterval(async () => {
 }, 5000);
 
 interface GameSocketData extends IdleSocketData {
+    gameId: string;
     ip: string;
     rateLimit: Record<symbol, number>;
     disconnectReason?: GameWsDisconnectReason;
@@ -221,6 +234,10 @@ const app = Bun.serve({
             let disconnectReason: GameWsDisconnectReason | undefined = undefined;
 
             const ipData = await checkIp(ip);
+            if (runner.game !== game) {
+                gameWsRateLimit.ipDisconnected(ip);
+                return new Response("Game ended", { status: 410 });
+            }
 
             if (ipData?.banned) {
                 disconnectReason = "ip_banned";
@@ -230,6 +247,7 @@ const app = Bun.serve({
 
             const upgraded = httpServer.upgrade(req, {
                 data: {
+                    gameId: game.id,
                     rateLimit: {},
                     ip,
                     disconnectReason,
@@ -282,7 +300,7 @@ const app = Bun.serve({
         message(socket, message) {
             idleSockets.received(socket);
             const data = socket.data;
-            if (!data.clientSocket) {
+            if (!data.clientSocket || data.gameId !== runner.game?.id) {
                 socket.terminate();
                 return;
             }
@@ -311,3 +329,7 @@ const app = Bun.serve({
 });
 
 procLogger.info("game.proc.listening", { host: app.hostname });
+
+// Both channels queue messages while logging and the listening socket initialize.
+if (parentPort) parentPort.on("message", onMessage);
+else process.on("message", onMessage);

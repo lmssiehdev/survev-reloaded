@@ -19,27 +19,24 @@ import path from "node:path";
 import { z, type ZodObject } from "zod";
 import pkgJson from "../../../package.json" with { type: "json" };
 import { env } from "./env.ts";
-import { type GameProcess, GameProcessManager } from "./game/gameProcessManager.ts";
+import { type GameWorker, GameWorkerManager } from "./game/gameWorkerManager.ts";
 import { apiPrivateRouter } from "./utils/apiRouter.ts";
 import { getIp } from "./utils/ip.ts";
 import { LOST_GAME_DATA_DIR } from "./utils/types.ts";
 import { UWS_BACKPRESSURE_LIMIT } from "./utils/websocket.ts";
 
 // nothing imported above logs while it loads, so logging can be set up here.
-// logProcessStart exits on SIGINT/SIGTERM (also when SIGINT was inherited as ignored, e.g. from a
-// background job), game processes then get "disconnect" and close their sockets with "server_restart"
 await setupLogging(loggingOptions("game-server", sharedEnv.REGION));
 installCrashHandlers();
-logProcessStart({ version: pkgJson.version });
 
 class GameServer {
     readonly logger = getLogger(["game-server"]);
 
     readonly regionId = env.REGION;
 
-    readonly manager = new GameProcessManager();
+    readonly manager = new GameWorkerManager();
 
-    getUrlsForGame(game: GameProcess) {
+    getUrlsForGame(game: GameWorker) {
         const url = new URL("/play", env.REGION_URL);
         url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
         url.port = game.port.toString();
@@ -163,6 +160,7 @@ class GameServer {
 }
 
 const server = new GameServer();
+logProcessStart({ version: pkgJson.version, workerMode: env.GAME_WORKER_MODE }, () => server.manager.shutdown());
 
 if (process.env.NODE_ENV !== "production") {
     server.manager.newGame({ mapName: "main", teamMode: TeamMode.Solo });
@@ -223,7 +221,7 @@ const app = Bun.serve({
                         return {
                             state: HandleState[p.state],
                             reusedCount: p.reusedCount,
-                            avaliableSlots: p.avaliableSlots,
+                            avaliableSlots: p.availableSlots,
                             port: p.port,
                             gameData: p.gameData,
                         };

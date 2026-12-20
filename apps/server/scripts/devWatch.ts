@@ -2,7 +2,7 @@
  * Dev-only restart-on-change runner.
  *
  * `bun --watch` only tracks the runtime import graph of the entry file, but the game
- * server forks `src/game/gameProcess.ts` as a separate process, so changes to it wouldn't
+ * server loads `src/game/gameProcess.ts` in a separate process or thread, so changes to it wouldn't
  * trigger a restart. This watches extra paths too, and the env file.
  *
  * Usage: bun scripts/devWatch.ts [--env-file=<path>] <entry> [...extra paths to watch]

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 /** the game server's environment variables, documented in .env.example */
 const raw = parseEnv({
+    GAME_WORKER_MODE: z.enum(["process", "thread"]).default("process"),
     GAME_HOST: z.string().default("0.0.0.0"),
     GAME_PORT: z.coerce.number().int().default(8001),
     API_URL: z.url().default("http://127.0.0.1:8000"),

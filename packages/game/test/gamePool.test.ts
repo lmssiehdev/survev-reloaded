@@ -158,3 +158,59 @@ test("findGamesWithPlayer hands out spectate tokens", async () => {
         data: { playerId: 7 },
     });
 });
+
+test("concurrent parties reserve every seat before a worker reports ready", async () => {
+    const pool = new TestPool();
+    const squad = findBody(TeamMode.Squad);
+    squad.playerData = Array.from({ length: 4 }, (_, i) => ({ ...squad.playerData[0], joinToken: String(i) }));
+    const first = pool.findGame(squad);
+    const handle = pool.games[0];
+    expect(handle.availableSlots).toBe(76);
+
+    const other = Array.from({ length: 77 }, (_, i) => pool.findGame(findBody(TeamMode.Squad, "solo" + i)));
+    expect(pool.games).toHaveLength(2);
+    expect(handle.availableSlots).toBe(0);
+    expect(pool.games[1].availableSlots).toBe(79);
+    for (const worker of pool.games) pool.report(worker, {});
+    expect(await first).toBe(handle);
+    const results = await Promise.all(other);
+    expect(results.filter(h => h === handle)).toHaveLength(76);
+    expect(results[76]).toBe(pool.games[1]);
+    expect(handle.availableSlots).toBe(0);
+});
+
+test("a party that will not fit stays together on another worker", async () => {
+    const pool = new TestPool();
+    const duo = findBody(TeamMode.Duo);
+    const first = pool.findGame(duo);
+    const handle = pool.games[0];
+    pool.report(handle, {});
+    await first;
+    handle.availableSlots = 1;
+    const second = pool.findGame({ ...duo, playerData: [...duo.playerData, { ...duo.playerData[0], joinToken: "2" }] });
+    expect(handle.availableSlots).toBe(1);
+    pool.report(pool.games[1], {});
+    expect(await second).toBe(pool.games[1]);
+});
+
+test("late reports cannot route a reused or removed worker to a previous match", async () => {
+    const pool = new TestPool();
+    const first = pool.findGame(findBody());
+    const handle = pool.games[0];
+    const old = { ...handle.gameData, type: ProcessMsgType.UpdateData, stopped: true } as const;
+    pool.handleMsg(handle, old);
+    expect(await first).toBeUndefined();
+
+    const next = pool.findGame(findBody());
+    const id = handle.gameData.id;
+    pool.handleMsg(handle, old);
+    expect(pool.getById(id)).toBe(handle);
+    expect(pool.getById(old.id)).toBeUndefined();
+    expect(handle.state).toBe(HandleState.CreatingGame);
+    pool.report(handle, {});
+    expect(await next).toBe(handle);
+    expect(handle.sent.at(-1)).toMatchObject({ type: ProcessMsgType.AddJoinToken, id });
+    pool.remove(handle);
+    pool.handleMsg(handle, old);
+    expect(pool.gameById.size).toBe(0);
+});
