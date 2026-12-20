@@ -293,43 +293,51 @@ export class Building extends BaseGameObject {
         if (this.hasOccupiedEmitters && !this.occupiedDisabled) {
             const oldOccupiedState = this.occupied;
 
-            this.occupied = false;
-
-            const livingPlayers = this.game.playerBarn.livingPlayers;
-            const players = livingPlayers.length < 20
-                ? livingPlayers
-                : this.game.grid.intersectCollider(this.emitterBounds);
-
-            for (let i = 0; i < players.length; i++) {
-                const player = players[i];
-                if (player.__type !== ObjectType.Player) continue;
-                if (player.dead) continue;
-                if (!util.sameLayer(player.layer, this.layer)) continue;
-                for (let j = 0; j < this.zoomRegions.length; j++) {
-                    const region = this.zoomRegions[j];
-
-                    if (!region.zoomIn) continue;
-                    if (
-                        coldet.testCircleAabb(
-                            player.pos,
-                            player.rad,
-                            region.zoomIn.min,
-                            region.zoomIn.max,
-                        )
-                    ) {
-                        this.occupied = true;
-                        break;
-                    }
-                }
-                if (this.occupied) {
-                    break;
-                }
-            }
+            this.occupied = this.hasOccupant();
 
             if (this.occupied !== oldOccupiedState) {
                 this.setPartDirty();
             }
         }
+    }
+
+    private hasOccupant(): boolean {
+        const players = this.game.playerBarn.livingPlayers;
+        if (players.length < 20) {
+            for (const player of players) {
+                if (this.containsPlayer(player)) return true;
+            }
+            return false;
+        }
+
+        // This is a read-only existence check. A player spanning cells can be
+        // tested twice without changing the result, so no deduplication is needed.
+        const grid = this.game.grid;
+        const { idToType, idToObj } = this.game.objectRegister;
+        const { min, max } = this.emitterBounds;
+        const maxX = grid.cellX(max.x);
+        const minY = grid.cellY(min.y);
+        const maxY = grid.cellY(max.y);
+        for (let x = grid.cellX(min.x); x <= maxX; x++) {
+            for (let y = minY; y <= maxY; y++) {
+                const ids = grid.cellIds(x, y);
+                for (let i = 0; i < ids.length; i++) {
+                    const id = ids[i];
+                    if (idToType[id] !== ObjectType.Player) continue;
+                    if (this.containsPlayer(idToObj[id] as Player)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private containsPlayer(player: Player): boolean {
+        if (player.dead || !util.sameLayer(player.layer, this.layer)) return false;
+        for (let i = 0; i < this.zoomRegions.length; i++) {
+            const { zoomIn } = this.zoomRegions[i];
+            if (zoomIn && coldet.testCircleAabb(player.pos, player.rad, zoomIn.min, zoomIn.max)) return true;
+        }
+        return false;
     }
 
     obstacleDestroyed(obstacle: Obstacle): void {

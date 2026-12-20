@@ -14,6 +14,15 @@ interface GameObject {
     pos: Vec2;
 }
 
+/** One caller's previous circle query. Only cell membership is cached. */
+export class CircleQuery {
+    minX = -1;
+    minY = -1;
+    maxX = -1;
+    maxY = -1;
+    revision = 0;
+}
+
 /** one past the largest object id ObjectRegister hands out */
 const ID_LIMIT = 65536;
 
@@ -38,6 +47,8 @@ export class Grid<T extends GameObject = GameObject> {
 
     private readonly _queryStamp = new Uint32Array(ID_LIMIT);
     private nextQueryId = 1;
+    private revision = 0;
+    private readonly changedAt: Float64Array;
 
     /** which clients' cameras cover which objects; every cell change below keeps it in sync */
     readonly interest: Interest;
@@ -48,6 +59,7 @@ export class Grid<T extends GameObject = GameObject> {
 
         this._stride = this.height + 1;
         this.cells = Array.from({ length: (this.width + 1) * this._stride }, () => []);
+        this.changedAt = new Float64Array(this.cells.length);
         this.interest = new Interest(this, this.cells.length, this._stride, ID_LIMIT);
     }
 
@@ -126,6 +138,7 @@ export class Grid<T extends GameObject = GameObject> {
             const row = x * stride;
             for (let y = minY; y <= maxY; y++) {
                 cells[row + y].push(id);
+                this.changedAt[row + y] = ++this.revision;
             }
         }
     }
@@ -156,6 +169,7 @@ export class Grid<T extends GameObject = GameObject> {
                 if (i < 0) continue;
                 for (; i < len - 1; i++) cell[i] = cell[i + 1];
                 cell.length = len - 1;
+                this.changedAt[row + y] = ++this.revision;
             }
         }
         min.x =
@@ -203,6 +217,30 @@ export class Grid<T extends GameObject = GameObject> {
 
         if (out.length !== count) out.length = count;
         return out;
+    }
+
+    /** Write candidates to out only when the covered cells or their membership changed. */
+    refreshCircle(pos: Vec2, rad: number, cache: CircleQuery, out: T[]): boolean {
+        const minX = this.cellX(pos.x - rad);
+        const minY = this.cellY(pos.y - rad);
+        const maxX = this.cellX(pos.x + rad);
+        const maxY = this.cellY(pos.y + rad);
+        if (minX === cache.minX && minY === cache.minY && maxX === cache.maxX && maxY === cache.maxY) {
+            let lastChange = 0;
+            for (let x = minX; x <= maxX; x++) {
+                for (let y = minY; y <= maxY; y++) {
+                    lastChange = Math.max(lastChange, this.changedAt[x * this._stride + y]);
+                }
+            }
+            if (lastChange <= cache.revision) return false;
+        }
+        cache.minX = minX;
+        cache.minY = minY;
+        cache.maxX = maxX;
+        cache.maxY = maxY;
+        cache.revision = this.revision;
+        this._collect(minX, minY, maxX, maxY, out);
+        return true;
     }
 
     /**

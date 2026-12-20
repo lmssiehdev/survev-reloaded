@@ -6,6 +6,7 @@ import { assert } from "@survev/shared/utils/util.ts";
 import { v2, type Vec2 } from "@survev/shared/utils/v2.ts";
 import type { Game } from "../game.ts";
 import type { Grid } from "../grid.ts";
+import { bitIndex, IdBitset } from "../idBitset.ts";
 import type { Airdrop } from "./airdrop.ts";
 import type { Building } from "./building.ts";
 import type { DeadBody } from "./deadBody.ts";
@@ -57,6 +58,8 @@ export class ObjectRegister {
     idToObj: Array<GameObject | null> = [];
 
     idToType = new Uint8Array(MAX_ID);
+    // Scan changed slots in objects[] order. Slots stay stable until flush swaps out deletions.
+    readonly dirtySlots = new IdBitset(MAX_ID);
     dirtyPart = new Uint8Array(MAX_ID);
     dirtyFull = new Uint8Array(MAX_ID);
 
@@ -128,12 +131,13 @@ export class ObjectRegister {
         this.objects[obj.__arrayIdx] = obj;
         this.idToObj[id] = obj;
         this.idToType[id] = type;
+        this.dirtySlots.add(obj.__arrayIdx);
         this.dirtyPart[id] = 1;
         this.dirtyFull[id] = 1;
         this.grid.addObject(obj);
     }
 
-    unregister(obj: GameObject) {
+    private unregister(obj: GameObject) {
         assert(obj.__id > 0);
 
         const lastObj = this.objects.pop()!;
@@ -159,14 +163,18 @@ export class ObjectRegister {
     serializeObjs() {
         const dirtyIds = this.dirtyIds;
         dirtyIds.length = 0;
-        for (let i = 0; i < this.objects.length; i++) {
-            const obj = this.objects[i]!;
-            const id = obj.__id;
-            if (this.dirtyFull[id]) {
-                obj.serializeFull();
-                dirtyIds.push(id);
-            } else if (this.dirtyPart[id]) {
-                obj.serializePartial();
+        const words = this.dirtySlots.words;
+        const end = (this.objects.length + 31) >>> 5;
+        for (let w = 0; w < end; w++) {
+            let bits = words[w];
+            while (bits !== 0) {
+                const bit = bits & -bits;
+                bits ^= bit;
+                const obj = this.objects[(w << 5) | bitIndex(bit)]!;
+                const id = obj.__id;
+                if (this.dirtyFull[id]) obj.serializeFull();
+                else if (this.dirtyPart[id]) obj.serializePartial();
+                else continue; // destroyed before sync
                 dirtyIds.push(id);
             }
         }
@@ -185,6 +193,7 @@ export class ObjectRegister {
             this.unregister(this.deletedObjs[i]);
         }
         this.deletedObjs.length = 0;
+        this.dirtySlots.words.fill(0);
         this.dirtyFull.fill(0);
         this.dirtyPart.fill(0);
     }
@@ -266,11 +275,15 @@ export abstract class BaseGameObject {
     }
 
     setDirty() {
-        this.game.objectRegister.dirtyFull[this.__id] = 1;
+        const register = this.game.objectRegister;
+        register.dirtyFull[this.__id] = 1;
+        if (this.__id) register.dirtySlots.add(this.__arrayIdx);
     }
 
     setPartDirty() {
-        this.game.objectRegister.dirtyPart[this.__id] = 1;
+        const register = this.game.objectRegister;
+        register.dirtyPart[this.__id] = 1;
+        if (this.__id) register.dirtySlots.add(this.__arrayIdx);
     }
 
     checkStairs(objs: GameObject[], rad: number): Structure["stairs"][0] | undefined {

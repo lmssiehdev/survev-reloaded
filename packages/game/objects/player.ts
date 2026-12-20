@@ -35,6 +35,7 @@ import { assert, util } from "@survev/shared/utils/util.ts";
 import { v2, type Vec2 } from "@survev/shared/utils/v2.ts";
 import { Client } from "../client.ts";
 import type { Game, JoinTokenData } from "../game.ts";
+import { CircleQuery } from "../grid.ts";
 import { Group, Team } from "../group.ts";
 import { IDAllocator } from "../IDAllocator.ts";
 import { InventoryManager } from "../inventoryManager.ts";
@@ -70,7 +71,6 @@ type FabricateThrowable = keyof typeof PerkProperties["fabricate"]["weights"];
 
 // Scratch objects for Player.update movement, reused every call. Safe because movement never
 // re-enters itself; SCRATCH_MOVE_IN_USE catches that in dev builds.
-const SCRATCH_MOVE_CIRCLE = collider.createCircle(v2.create(0, 0), 0);
 const SCRATCH_MOVE_NEARBY: GameObject[] = [];
 const SCRATCH_MOVE_COLLIDING: Collider[] = [];
 let SCRATCH_MOVE_IN_USE = false;
@@ -606,6 +606,10 @@ export class Player extends BaseGameObject {
     dirOld = v2.create(1, 0);
     // direction received from the last inputMsg
     dirNew = v2.create(1, 0);
+
+    private readonly movementQuery = new CircleQuery();
+    private readonly nearbyObstacles: Obstacle[] = [];
+    private readonly nearbyRegions: GameObject[] = [];
 
     posOld = v2.create(0, 0);
 
@@ -1984,10 +1988,28 @@ export class Player extends BaseGameObject {
         SCRATCH_MOVE_IN_USE = true;
         /* STRIP_FROM_PROD_SERVER:END */
 
-        const circle = SCRATCH_MOVE_CIRCLE;
-        v2.set(circle.pos, this.pos);
-        circle.rad = GameConfig.player.maxVisualRadius * this.scale + this.speed * dt;
-        const objs = this.game.grid.intersectCollider(circle, SCRATCH_MOVE_NEARBY);
+        const radius = GameConfig.player.maxVisualRadius * this.scale + this.speed * dt;
+        const objs = this.nearbyRegions;
+        const obstacles = this.nearbyObstacles;
+        const candidates = SCRATCH_MOVE_NEARBY;
+        // Only cache membership and object kinds. Collision flags, layers, geometry and
+        // door state can change without anything crossing a cell boundary.
+        if (this.game.grid.refreshCircle(this.pos, radius, this.movementQuery, candidates)) {
+            obstacles.length = 0;
+            objs.length = 0;
+            for (let i = 0; i < candidates.length; i++) {
+                const obj = candidates[i];
+                if (obj.__type === ObjectType.Obstacle) {
+                    obstacles.push(obj);
+                    if (obj.isDoor) objs.push(obj);
+                } else if (
+                    obj.__type === ObjectType.Building || obj.__type === ObjectType.Structure
+                    || obj.__type === ObjectType.Smoke
+                ) {
+                    objs.push(obj);
+                }
+            }
+        }
 
         // The movement vector has length at most one. A circle expanded by the full
         // travel distance (plus rounding slack) covers every step until the first hit.
@@ -1997,23 +2019,9 @@ export class Player extends BaseGameObject {
         const reach = rad + this.speed * dt + 0.001;
         let mayCollide = steps === 1; // a single step is cheaper to check directly
 
-        // Keep only the objects needed for the post-movement checks. Preserve their
-        // order and include doors even when obstacle collisions are disabled.
-        let nearbyCount = 0;
-        const noClip = this.debug.noClip;
-        for (let j = 0; j < objs.length; j++) {
-            const obj = objs[j];
-            if (obj.__type !== ObjectType.Obstacle) {
-                if (
-                    obj.__type === ObjectType.Building || obj.__type === ObjectType.Structure
-                    || obj.__type === ObjectType.Smoke
-                ) {
-                    objs[nearbyCount++] = obj;
-                }
-                continue;
-            }
-            if (obj.isDoor) objs[nearbyCount++] = obj;
-            if (noClip || !obj.collidable) continue;
+        for (let j = 0; j < obstacles.length && !this.debug.noClip; j++) {
+            const obj = obstacles[j];
+            if (!obj.collidable) continue;
             if (obj.dead) continue;
             if (!util.sameLayer(obj.layer, this.layer)) continue;
             if (obj.isTree && hasTreeClimbing) continue;
@@ -2026,7 +2034,6 @@ export class Player extends BaseGameObject {
             }
         }
 
-        objs.length = nearbyCount;
         const count = mayCollide ? colliding.length : 0;
         for (let i = 0; i < steps; i++) {
             v2.addScaledInPlace(this.pos, movement, speedToAdd);

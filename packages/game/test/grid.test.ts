@@ -1,7 +1,7 @@
 import { collider } from "@survev/shared/utils/collider.ts";
 import { v2 } from "@survev/shared/utils/v2.ts";
 import { expect, test } from "bun:test";
-import { Grid, HashGrid } from "../grid.ts";
+import { CircleQuery, Grid, HashGrid } from "../grid.ts";
 
 test("grid queries overwrite reused results and deduplicate only across cells", () => {
     const grid = new Grid(64, 64);
@@ -25,6 +25,39 @@ test("grid queries overwrite reused results and deduplicate only across cells", 
     grid.intersectCollider(collider.createAabb(v2.create(16, 0), v2.create(31, 15)), out);
     expect(out).toEqual([right, both]);
     grid.intersectPos(v2.create(40, 8), out);
+    expect(out).toEqual([]);
+});
+
+test("movement queries refresh on changes to any covered cell or the query bounds", () => {
+    const grid = new Grid(64, 64);
+    const cache = new CircleQuery();
+    const pos = v2.create(16, 16);
+    const out = grid.intersectPos(pos);
+    const refresh = () => grid.refreshCircle(pos, 2, cache, out);
+    expect(refresh()).toBeTrue();
+    expect(refresh()).toBeFalse();
+
+    const obj = {
+        __id: 1,
+        __onGrid: false,
+        __gridBounds: { min: v2.create(-1), max: v2.create(-1) },
+        pos: v2.create(40, 40),
+        bounds: collider.createAabb(v2.create(-1), v2.create(1)),
+    };
+    grid.idToObj[1] = obj;
+    grid.addObject(obj);
+    expect(refresh()).toBeFalse();
+    obj.pos = v2.create(16, 15);
+    grid.updateObject(obj);
+    expect(refresh()).toBeTrue();
+    expect(out).toEqual([obj]);
+    expect(refresh()).toBeFalse();
+    pos.x = 8;
+    expect(refresh()).toBeTrue();
+    expect(out).toEqual([obj]);
+    obj.pos.x = 20;
+    grid.updateObject(obj);
+    expect(refresh()).toBeTrue();
     expect(out).toEqual([]);
 });
 

@@ -2399,13 +2399,16 @@ export class GameMap {
     isOnWater(pos: Vec2, layer: number) {
         const grid = this.game.grid;
         const ids = grid.cellIds(grid.cellX(pos.x), grid.cellY(pos.y));
+        const types = this.game.objectRegister.idToType;
 
         let surface = null;
         let zIdx = 0;
         const onStairs = layer & 0x2;
 
         for (let i = 0; i < ids.length; i++) {
-            const obj = grid.idToObj[ids[i]]!;
+            const id = ids[i];
+            if (types[id] !== ObjectType.Decal && types[id] !== ObjectType.Building) continue;
+            const obj = grid.idToObj[id]!;
 
             // Check decals
             if (obj.__type === ObjectType.Decal) {

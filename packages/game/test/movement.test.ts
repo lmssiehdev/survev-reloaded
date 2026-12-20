@@ -46,3 +46,38 @@ test("auto-open doors still detect players with obstacle collisions disabled", (
 
     expect(door.door?.open).toBe(true);
 });
+
+test("cached movement sees insertions, collision changes and removals in the same cell", () => {
+    const game = createGame(TeamMode.Solo, "test_normal");
+    const player = game.playerBarn.addTestPlayer({ pos: v2.create(72, 72) });
+    player.update(0.01);
+    const rock = game.map.genObstacle("stone_01", v2.create(73, 72), 0, 0, 1);
+    player.update(0.01);
+    expect(player.pos.x).toBeLessThan(72);
+
+    rock.collidable = false;
+    player.pos.x = 72;
+    player.update(0.01);
+    expect(player.pos.x).toBe(72);
+
+    rock.collidable = true;
+    game.grid.remove(rock);
+    player.update(0.01);
+    expect(player.pos.x).toBe(72);
+});
+
+test("building occupancy finds players across the small-match threshold", () => {
+    const game = createGame(TeamMode.Solo, "test_normal");
+    const cabin = game.map.genBuilding("cabin_01", v2.create(64, 64), 0, 0);
+    const player = game.playerBarn.addTestPlayer({ pos: v2.create(64, 64) });
+    cabin.update(0.01);
+    expect(cabin.occupied).toBeTrue();
+
+    for (let i = 0; i < 19; i++) game.playerBarn.addTestPlayer({ pos: v2.create(12, 12) });
+    player.layer = 1;
+    cabin.update(0.01);
+    expect(cabin.occupied).toBeFalse();
+    player.layer = 0;
+    cabin.update(0.01);
+    expect(cabin.occupied).toBeTrue();
+});
