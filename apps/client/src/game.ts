@@ -348,6 +348,7 @@ export class Game {
         this.pings = [];
         this.updateIntervals = [];
         this.lastUpdateTime = 0;
+        this.lastFrameTime = 0;
         this.debugPingTime = 0;
 
         // Process config
@@ -1106,7 +1107,8 @@ export class Game {
         }
         if (this.lastUpdateTime > 0) {
             const interval = now - this.lastUpdateTime;
-            this.m_camera.m_recordUpdateInterval(interval / 1000, this.lastFrameTime);
+            this.m_camera.m_interpInterval = interval / 1000;
+            this.m_playerBarn.interpolation.observe(interval / 1000, this.lastFrameTime);
             this.debugHUD.updateIntervalGraph.addEntry(interval);
             this.updateIntervals.push(interval);
         }

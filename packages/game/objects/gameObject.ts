@@ -1,6 +1,6 @@
 import type { DamageType } from "@survev/shared/gameConfig.ts";
 import { BitStream } from "@survev/shared/net/net.ts";
-import { ObjectSerializeFns, ObjectType } from "@survev/shared/net/objectSerializeFns.ts";
+import { objectHeaderBytes, ObjectSerializeFns, ObjectType } from "@survev/shared/net/objectSerializeFns.ts";
 import { type AABB, coldet } from "@survev/shared/utils/coldet.ts";
 import { assert } from "@survev/shared/utils/util.ts";
 import { v2, type Vec2 } from "@survev/shared/utils/v2.ts";
@@ -231,7 +231,7 @@ export abstract class BaseGameObject {
 
         const sFns = ObjectSerializeFns[this.__type];
 
-        this.partialStream = new BitStream(new ArrayBuffer(3 + sFns.serializedPartialSize));
+        this.partialStream = new BitStream(new ArrayBuffer(objectHeaderBytes + sFns.serializedPartialSize));
         this.fullStream = new BitStream(new ArrayBuffer(sFns.serializedFullSize));
         this.serializeFull();
     }

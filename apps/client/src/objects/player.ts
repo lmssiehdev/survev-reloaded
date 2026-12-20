@@ -42,6 +42,7 @@ import type { InputHandler } from "../input.ts";
 import type { InputBinds } from "../inputBinds.ts";
 import type { SoundHandle } from "../lib/createJS.ts";
 import type { Map } from "../map.ts";
+import { PlayerInterpolation } from "../playerInterpolation.ts";
 import type { Renderer } from "../renderer.ts";
 import type { UiManager2 } from "../ui/ui2.ts";
 import { playBodyHitFx, playStepDustFx } from "./bodyFx.ts";
@@ -827,7 +828,7 @@ export class Player implements AbstractObject {
         // interpolation
         if (camera.m_interpEnabled) {
             this.posInterpTicker += dt;
-            const posT = math.clamp(this.posInterpTicker / camera.m_playerInterpInterval, 0, 1);
+            const posT = playerBarn.interpolation.progress(this.posInterpTicker);
             this.m_visualPos = v2.lerp(posT, this.m_visualPosOld, this.m_pos);
             if (
                 !camera.m_localRotationEnabled
@@ -2753,6 +2754,7 @@ export interface ClientPlayerStatus extends PlayerStatus {
 }
 
 export class PlayerBarn {
+    readonly interpolation = new PlayerInterpolation();
     playerPool = new Pool(Player);
     /** The player the camera follows, ourselves or whoever we spectate */
     activeId = 0;

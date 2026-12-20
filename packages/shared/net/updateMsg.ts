@@ -8,6 +8,7 @@ import {
     type ObjectsPartialData,
     type ObjectType,
 } from "./objectSerializeFns.ts";
+import { readHeader, readPartials, writeHeader, writePartials } from "./updateCodec.ts";
 
 /** Health and boost are clamped to 0–100 by Player. Round once at the wire precision. */
 export function encodePlayerStat(value: number, bits: 7 | 8) {
@@ -334,14 +335,7 @@ export class UpdateMsg implements AbstractMsg {
     serialize(s: BitStream) {
         const flags = this.flags();
         const local = hasLocalData(this.activePlayerData);
-        const motion = this.motion;
-        if (motion) {
-            // Six bits for the partial count (63 escapes to uint16), then local data and extension flags.
-            const count = this.partObjects.length;
-            s.writeUint8(Math.min(count, 63) | (local ? 64 : 0) | (flags ? 128 : 0));
-            if (count >= 63) s.writeUint16(count);
-        }
-        if (!motion || flags) s.writeUint16(flags);
+        writeHeader(s, this, flags, local);
 
         if (flags & UpdateExtFlags.DeletedObjects) {
             s.writeArray(this.delObjIds, 16, (id) => {
@@ -356,22 +350,14 @@ export class UpdateMsg implements AbstractMsg {
             });
         }
 
-        if (motion) {
-            motion.reset(this.delObjIds, this.fullObjects);
-            for (const obj of this.partObjects) motion.write(s, obj);
-        } else {
-            s.writeArray(this.partObjects, 16, (obj) => {
-                const src = obj.partialStream!;
-                s.writeBytes(src, 0, src.byteIndex);
-            });
-        }
+        writePartials(s, this);
 
         if (flags & UpdateExtFlags.ActivePlayerId) {
             s.writeUint16(this.activePlayerId);
         }
 
         if (local) serializeActivePlayer(s, this.activePlayerData);
-        else if (!motion) s.writeUint8(0);
+        else if (!this.motion) s.writeUint8(0);
 
         if (flags & UpdateExtFlags.Gas) {
             serializeGasData(s, this.gasData);
@@ -518,10 +504,7 @@ export class UpdateMsg implements AbstractMsg {
     }
 
     deserialize(s: BitStream) {
-        const motion = this.motion;
-        const header = motion ? s.readUint8() : 0;
-        const count = (header & 63) === 63 ? s.readUint16() : header & 63;
-        const flags = !motion || (header & 128) ? s.readUint16() : 0;
+        const { count, flags, local } = readHeader(s, this);
 
         if ((flags & UpdateExtFlags.DeletedObjects) != 0) {
             this.delObjIds = s.readArray(16, () => {
@@ -545,22 +528,7 @@ export class UpdateMsg implements AbstractMsg {
             });
         }
 
-        motion?.reset(this.delObjIds, this.fullObjects);
-        const length = motion ? count : s.readUint16();
-        for (let i = 0; i < length; i++) {
-            const tag = s.readUint8();
-            if (motion && tag >= 32) {
-                this.partObjects.push(motion.read(s, tag));
-                continue;
-            }
-            const data = {} as this["partObjects"][0];
-            data.__type = tag;
-            data.__id = s.readUint16();
-            motion?.remember(s, data.__type, data.__id);
-            ObjectSerializeFns[data.__type].deserializePart(s, data as any);
-            s.readAlignToNextByte();
-            this.partObjects.push(data);
-        }
+        readPartials(s, this, count);
 
         if ((flags & UpdateExtFlags.ActivePlayerId) != 0) {
             this.activePlayerId = s.readUint16();
@@ -568,7 +536,7 @@ export class UpdateMsg implements AbstractMsg {
         }
 
         const activePlayerData = {} as LocalDataWithDirty;
-        if (!motion || (header & 64)) deserializeActivePlayer(s, activePlayerData);
+        if (local) deserializeActivePlayer(s, activePlayerData);
         else {
             activePlayerData.healthDirty = activePlayerData.boostDirty = activePlayerData.zoomDirty = false;
             activePlayerData.actionDirty = activePlayerData.inventoryDirty = activePlayerData.weapsDirty = false;

@@ -112,3 +112,28 @@ test("a truncated movement and aim record cannot advance history", () => {
     const result = receiver.read(s, s.readUint8());
     expect(result.pos).toEqual({ x: 150 / 65535 * 1024, y: 360 / 65535 * 1024 });
 });
+
+test("failed motion writes leave the previous baseline available for a retry", () => {
+    const history = new MotionHistory();
+    const out = new BitStream(new ArrayBuffer(16));
+    history.write(out, partial(7, 100, 200, 1));
+    const next = partial(7, 105, 190, 2);
+    expect(() => history.write(new BitStream(new ArrayBuffer(5)), next)).toThrow();
+    out.index = 0;
+    history.write(out, next);
+    expect(out.view.view.slice(0, out.byteIndex)).toEqual(new Uint8Array([0x60, 7, 5, 246, 2, 0]));
+});
+
+test("a truncated absolute position cannot replace a valid baseline", () => {
+    const history = new MotionHistory();
+    const first = partial(42, 100, 200, 3).partialStream;
+    first.byteIndex = 3;
+    history.remember(first, ObjectType.Player, 42);
+    const short = new BitStream(new ArrayBuffer(5));
+    expect(() => history.remember(short, ObjectType.Player, 42)).toThrow("Truncated motion sample");
+    const delta = new BitStream(new Uint8Array([0x20, 42, 1, 2]).buffer);
+    const result = history.read(delta, delta.readUint8());
+    const absolute = partial(42, 101, 202, 3).partialStream;
+    absolute.byteIndex = 3;
+    expect(result.pos).toEqual(absolute.readMapPos());
+});

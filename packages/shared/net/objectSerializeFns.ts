@@ -2,6 +2,9 @@ import { type Action, type Anim, GameConfig, HasteType } from "../gameConfig.ts"
 import type { Vec2 } from "../utils/v2.ts";
 import { BitSizes, type BitStream, Constants } from "./net.ts";
 
+// Shared by the cached partial serializer and compact motion encoder.
+export const objectHeaderBytes = 3; // uint8 type, uint16 id
+
 export enum ObjectType {
     Invalid,
     Player,
