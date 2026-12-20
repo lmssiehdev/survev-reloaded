@@ -1,3 +1,4 @@
+import { ObjectType } from "@survev/shared/net/objectSerializeFns.ts";
 import type { AABB, Collider } from "@survev/shared/utils/coldet.ts";
 import { collider } from "@survev/shared/utils/collider.ts";
 import { math } from "@survev/shared/utils/math.ts";
@@ -8,6 +9,7 @@ import type { Loot } from "./objects/loot.ts";
 
 interface GameObject {
     __id: number;
+    __type?: ObjectType;
     __gridBounds: { min: Vec2; max: Vec2 };
     __onGrid: boolean;
     bounds: AABB;
@@ -25,6 +27,7 @@ export class CircleQuery {
 
 /** one past the largest object id ObjectRegister hands out */
 const ID_LIMIT = 65536;
+const EMPTY_IDS: readonly number[] = [];
 
 /**
  * A Grid to filter collision detection of game objects
@@ -41,6 +44,11 @@ export class Grid<T extends GameObject = GameObject> {
     /** cell (x, y) is cells[x * (height + 1) + y] */
     readonly cells: number[][];
     private readonly _stride: number;
+
+    // Occupancy and ground checks only need these two subsets. Mirror the main
+    // cell order, including ties between surfaces, and allocate a list on first use.
+    private readonly playerCells: number[][];
+    private readonly surfaceCells: number[][];
 
     /** set by ObjectRegister; ids in cells always resolve to a live object */
     idToObj: Array<T | null> = [];
@@ -59,6 +67,8 @@ export class Grid<T extends GameObject = GameObject> {
 
         this._stride = this.height + 1;
         this.cells = Array.from({ length: (this.width + 1) * this._stride }, () => []);
+        this.playerCells = new Array(this.cells.length);
+        this.surfaceCells = new Array(this.cells.length);
         this.changedAt = new Float64Array(this.cells.length);
         this.interest = new Interest(this, this.cells.length, this._stride, ID_LIMIT);
     }
@@ -66,6 +76,21 @@ export class Grid<T extends GameObject = GameObject> {
     /** ids in cell (x, y), in query order; x in [0, width], y in [0, height]. Don't mutate. */
     cellIds(x: number, y: number): readonly number[] {
         return this.cells[x * this._stride + y];
+    }
+
+    private subsetCells(obj: T) {
+        const type = obj.__type;
+        if (type === ObjectType.Player) return this.playerCells;
+        if (type === ObjectType.Building || type === ObjectType.Decal) return this.surfaceCells;
+        return undefined;
+    }
+
+    cellPlayers(x: number, y: number): readonly number[] {
+        return this.playerCells[x * this._stride + y] ?? EMPTY_IDS;
+    }
+
+    cellSurfaces(x: number, y: number): readonly number[] {
+        return this.surfaceCells[x * this._stride + y] ?? EMPTY_IDS;
     }
 
     cellX(x: number): number {
@@ -85,7 +110,7 @@ export class Grid<T extends GameObject = GameObject> {
         this.updateObject(obj);
         if (!obj.__onGrid) {
             const b = obj.__gridBounds;
-            this._insert(obj.__id, b.min.x, b.min.y, b.max.x, b.max.y);
+            this._insert(obj, b.min.x, b.min.y, b.max.x, b.max.y);
             obj.__onGrid = true;
             // clients whose camera covers its cells start seeing it
             this.interest.objectMoved(obj.__id, b.min.x, b.min.y, b.max.x, b.max.y);
@@ -125,19 +150,22 @@ export class Grid<T extends GameObject = GameObject> {
         if (!obj.__id) return;
 
         // Add it to all grid cells that it intersects
-        this._insert(obj.__id, minX, minY, maxX, maxY);
+        this._insert(obj, minX, minY, maxX, maxY);
         obj.__onGrid = true;
         // only clients whose camera covered its old cells but not its new ones, or the reverse, get told
         this.interest.objectMoved(obj.__id, minX, minY, maxX, maxY);
     }
 
-    private _insert(id: number, minX: number, minY: number, maxX: number, maxY: number): void {
+    private _insert(obj: T, minX: number, minY: number, maxX: number, maxY: number): void {
         const cells = this.cells;
         const stride = this._stride;
+        const id = obj.__id;
+        const subset = this.subsetCells(obj);
         for (let x = minX; x <= maxX; x++) {
             const row = x * stride;
             for (let y = minY; y <= maxY; y++) {
                 cells[row + y].push(id);
+                if (subset) (subset[row + y] ??= []).push(id);
                 this.changedAt[row + y] = ++this.revision;
             }
         }
@@ -158,6 +186,7 @@ export class Grid<T extends GameObject = GameObject> {
     private _removeFromCells(obj: T): void {
         const { min, max } = obj.__gridBounds;
         const id = obj.__id;
+        const subset = this.subsetCells(obj);
         const cells = this.cells;
         const stride = this._stride;
         for (let x = min.x; x <= max.x; x++) {
@@ -169,6 +198,10 @@ export class Grid<T extends GameObject = GameObject> {
                 if (i < 0) continue;
                 for (; i < len - 1; i++) cell[i] = cell[i + 1];
                 cell.length = len - 1;
+                if (subset) {
+                    const ids = subset[row + y];
+                    ids.splice(ids.indexOf(id), 1);
+                }
                 this.changedAt[row + y] = ++this.revision;
             }
         }

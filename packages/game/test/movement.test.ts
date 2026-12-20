@@ -80,4 +80,49 @@ test("building occupancy finds players across the small-match threshold", () => 
     player.layer = 0;
     cabin.update(0.01);
     expect(cabin.occupied).toBeTrue();
+
+    v2.set(player.pos, v2.create(12, 12));
+    game.grid.updateObject(player);
+    cabin.update(0.01);
+    expect(cabin.occupied).toBeFalse();
+    v2.set(player.pos, v2.create(64, 64));
+    game.grid.updateObject(player);
+    cabin.update(0.01);
+    expect(cabin.occupied).toBeTrue();
+    game.grid.remove(player);
+    cabin.update(0.01);
+    expect(cabin.occupied).toBeFalse();
+});
+
+test("ground queries honor cell order, layers and live decal changes", () => {
+    const game = createGame(TeamMode.Solo, "test_normal");
+    const pos = v2.copy(game.map.center);
+    const a = game.map.genBuilding("cabin_01", pos, 0, 0);
+    const b = game.map.genBuilding("cabin_01", pos, 0, 0);
+    a.surfaces = [{ type: "wood", colliders: [collider.createCircle(pos, 2)] }];
+    b.surfaces = [{ type: "water", colliders: [collider.createCircle(pos, 2)] }];
+    const check = (type: string) => {
+        expect(game.map.getGroundSurface(pos, 0).type).toBe(type);
+        expect(game.map.isOnWater(pos, 0)).toBe(type === "water");
+    };
+    check("water");
+    game.grid.remove(a);
+    game.grid.addObject(a);
+    check("wood");
+    const decal = game.decalBarn.addDecal("decal_bathhouse_pool_01", pos, 1);
+    check("wood");
+    decal.layer = 0;
+    check("water");
+    decal.destroy();
+    check("wood");
+});
+
+test("inland water shortcut agrees with the exact shore polygon through the boundary strip", () => {
+    const { map } = createGame(TeamMode.Solo, "test_normal");
+    for (const point of map.terrain.shore) {
+        for (const offset of [-4, 0, 4]) {
+            const pos = v2.create(point.x + offset, point.y + offset);
+            expect(map.isOnWater(pos, 0)).toBe(!map.shoreBands.contains(pos.x, pos.y));
+        }
+    }
 });

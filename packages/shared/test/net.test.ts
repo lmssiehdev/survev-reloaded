@@ -253,3 +253,25 @@ test("Update Msg", () => {
 
     expect(outMsg.delObjIds).toStrictEqual(inMsg.delObjIds);
 });
+
+test("byte and word writes preserve adjacent bits on both aligned and unaligned streams", () => {
+    for (const bits of [8, 16]) {
+        for (let offset = 0; offset < 8; offset++) {
+            const bytes = new Uint8Array(6).fill(0xa5);
+            const view = new net.BitStream(bytes.buffer, 1, 4);
+            view.index = offset;
+            view.writeBits(0x1abcd + 0.75, bits);
+            const expected = new Uint8Array(6).fill(0xa5);
+            for (let bit = 0; bit < bits; bit++) {
+                const i = 8 + offset + bit;
+                const mask = 1 << (i & 7);
+                if ((0x1abcd >> bit) & 1) expected[i >> 3] |= mask;
+                else expected[i >> 3] &= ~mask;
+            }
+            expect(bytes).toEqual(expected);
+        }
+    }
+    const short = new net.BitStream(new ArrayBuffer(1));
+    expect(() => short.writeUint16(1)).toThrow();
+    expect(short.index).toBe(0);
+});

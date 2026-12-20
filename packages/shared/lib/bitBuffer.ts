@@ -112,6 +112,13 @@ export class BitView {
             );
         }
 
+        if ((offset & 7) === 0 && (bits === 8 || bits === 16)) {
+            const byte = offset >> 3;
+            this._view[byte] = value;
+            if (bits === 16) this._view[byte + 1] = value >> 8;
+            return;
+        }
+
         for (let i = 0; i < bits;) {
             let wrote;
 

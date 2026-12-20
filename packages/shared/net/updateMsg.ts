@@ -9,6 +9,15 @@ import {
 } from "./objectSerializeFns.ts";
 
 function serializeActivePlayer(s: BitStream, data: LocalDataWithDirty) {
+    // The seven unchanged flags and the alignment bit fill one byte.
+    if (
+        !data.healthDirty && !data.boostDirty && !data.zoomDirty && !data.actionDirty
+        && !data.inventoryDirty && !data.weapsDirty && !data.spectatorCountDirty
+    ) {
+        s.writeUint8(0);
+        return;
+    }
+
     s.writeBoolean(data.healthDirty);
     if (data.healthDirty) s.writeFloat(data.health, 0, 100, 8);
 

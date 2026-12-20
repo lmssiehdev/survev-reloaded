@@ -4,7 +4,7 @@ import { GameConfig } from "@survev/shared/gameConfig.ts";
 import * as net from "@survev/shared/net/net.ts";
 import { ObjectType } from "@survev/shared/net/objectSerializeFns.ts";
 import { SpectateAction } from "@survev/shared/net/spectateMsg.ts";
-import type { Emote, GroupStatus } from "@survev/shared/net/updateMsg.ts";
+import type { Emote } from "@survev/shared/net/updateMsg.ts";
 import type { GameWsDisconnectReason } from "@survev/shared/types/api.ts";
 import { coldet } from "@survev/shared/utils/coldet.ts";
 import { collider } from "@survev/shared/utils/collider.ts";
@@ -293,6 +293,11 @@ export class ClientBarn {
     }
 }
 
+// Even setting an empty array's length to zero can be costly on a per-client hot path.
+function clearList(items: unknown[]) {
+    if (items.length !== 0) items.length = 0;
+}
+
 export class Client {
     game: Game;
     socket: ClientSocket<Client>;
@@ -367,6 +372,8 @@ export class Client {
     private _cullingPortraitTicker = 0;
 
     msgStream = new net.MsgStream(new ArrayBuffer(65536));
+    private readonly updateMsg = new net.UpdateMsg();
+    private readonly viewBounds = collider.createAabb(v2.create(0), v2.create(0));
     msgsToSend: Array<{ type: number; msg: net.Msg }> = [];
 
     ack = 0;
@@ -498,29 +505,34 @@ export class Client {
             msgStream.serializeMsg(net.MsgType.AliveCounts, aliveMsg);
         }
 
-        const updateMsg = new net.UpdateMsg();
+        // Reuse the outgoing lists. playerInfos and deletedPlayerIds are borrowed
+        // from PlayerBarn and replaced below, never cleared by an individual client.
+        const updateMsg = this.updateMsg;
+        clearList(updateMsg.delObjIds);
+        clearList(updateMsg.fullObjects);
+        clearList(updateMsg.partObjects);
+        clearList(updateMsg.emotes);
+        clearList(updateMsg.bullets);
+        clearList(updateMsg.explosions);
+        clearList(updateMsg.planes);
+        clearList(updateMsg.airstrikeZones);
+        clearList(updateMsg.mapIndicators);
         updateMsg.ack = this.ack;
+        updateMsg.gasDirty = game.gas.dirty || this._firstUpdate;
+        updateMsg.gasData = game.gas;
+        updateMsg.gasTDirty = game.gas.timeDirty || this._firstUpdate;
+        updateMsg.gasT = game.gas.gasT;
 
-        if (game.gas.dirty || this._firstUpdate) {
-            updateMsg.gasDirty = true;
-            updateMsg.gasData = game.gas;
-        }
-
-        if (game.gas.timeDirty || this._firstUpdate) {
-            updateMsg.gasTDirty = true;
-            updateMsg.gasT = game.gas.gasT;
-        }
-
+        // Mirror the client's 16:9 aspect ratio, swapping axes in portrait.
         const radius = this._cullingZoom + 4;
-        let width = this._cullingZoom + 4;
-        // client zoom tries to keep a 16/9 aspect ratio, mirror it here
-        let height = width / (16 / 9);
-        if (this._cullingPortrait) {
-            let tmp = width;
-            width = height;
-            height = tmp;
-        }
-        const rect = collider.createAabbExtents(player.pos, v2.create(width, height));
+        const shortSide = radius / (16 / 9);
+        const width = this._cullingPortrait ? shortSide : radius;
+        const height = this._cullingPortrait ? radius : shortSide;
+        const rect = this.viewBounds;
+        rect.min.x = player.pos.x - width;
+        rect.min.y = player.pos.y - height;
+        rect.max.x = player.pos.x + width;
+        rect.max.y = player.pos.y + height;
 
         const objectRegister = game.objectRegister;
         const { idToObj, dirtyFull, dirtyPart } = objectRegister;
@@ -597,7 +609,7 @@ export class Client {
                 delObjIds.push(id);
             }
         }
-        changedIds.length = 0;
+        clearList(changedIds);
 
         updateMsg.activePlayerId = player.__id;
         if (this.startedSpectating) {
@@ -636,27 +648,22 @@ export class Client {
 
         updateMsg.deletedPlayerIds = playerBarn.deletedPlayers;
 
-        if (
-            playerBarn.playerStatusTicker > playerBarn.playerStatusRate
-            || (player.group && updateMsg.activePlayerIdDirty)
-        ) {
-            let statuses = player.getPlayerStatus();
-            updateMsg.playerStatus = statuses;
-            updateMsg.playerStatusDirty = true;
+        updateMsg.playerStatusDirty = playerBarn.playerStatusTicker > playerBarn.playerStatusRate
+            || (!!player.group && updateMsg.activePlayerIdDirty);
+        if (updateMsg.playerStatusDirty) {
+            updateMsg.playerStatus = player.getPlayerStatus();
         }
 
+        updateMsg.groupStatusDirty = false;
         if (player.group && (player.groupStatusDirty || updateMsg.activePlayerIdDirty)) {
-            const teamPlayers = player.group.players;
-
-            let statuses: GroupStatus[] = [];
-            for (const p of teamPlayers) {
-                statuses.push({
+            updateMsg.groupStatusDirty = true;
+            clearList(updateMsg.groupStatus);
+            for (const p of player.group.players) {
+                updateMsg.groupStatus.push({
                     health: p.health,
                     disconnected: p.disconnected,
                 });
             }
-            updateMsg.groupStatus = statuses;
-            updateMsg.groupStatusDirty = true;
         }
 
         const shouldSendEmote = (emote: Emote) => {
@@ -772,8 +779,8 @@ export class Client {
             }
         }
 
-        if (playerBarn.killLeaderDirty || this._firstUpdate) {
-            updateMsg.killLeaderDirty = true;
+        updateMsg.killLeaderDirty = playerBarn.killLeaderDirty || this._firstUpdate;
+        if (updateMsg.killLeaderDirty) {
             updateMsg.killLeaderId = playerBarn.killLeader?.__id ?? 0;
             updateMsg.killLeaderKills = playerBarn.killLeader?.kills ?? 0;
         }
@@ -785,10 +792,12 @@ export class Client {
             msgStream.serializeMsg(msg.type, msg.msg);
         }
 
-        this.msgsToSend.length = 0;
+        clearList(this.msgsToSend);
 
         const globalMsgStream = this.game.clientBarn.msgsToSend.stream;
-        msgStream.stream.writeBytes(globalMsgStream, 0, globalMsgStream.byteIndex);
+        if (globalMsgStream.byteIndex > 0) {
+            msgStream.stream.writeBytes(globalMsgStream, 0, globalMsgStream.byteIndex);
+        }
 
         this.sendData(msgStream.getBuffer());
         this._firstUpdate = false;

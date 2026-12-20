@@ -313,17 +313,16 @@ export class Building extends BaseGameObject {
         // This is a read-only existence check. A player spanning cells can be
         // tested twice without changing the result, so no deduplication is needed.
         const grid = this.game.grid;
-        const { idToType, idToObj } = this.game.objectRegister;
+        const { idToObj } = this.game.objectRegister;
         const { min, max } = this.emitterBounds;
         const maxX = grid.cellX(max.x);
         const minY = grid.cellY(min.y);
         const maxY = grid.cellY(max.y);
         for (let x = grid.cellX(min.x); x <= maxX; x++) {
             for (let y = minY; y <= maxY; y++) {
-                const ids = grid.cellIds(x, y);
+                const ids = grid.cellPlayers(x, y);
                 for (let i = 0; i < ids.length; i++) {
                     const id = ids[i];
-                    if (idToType[id] !== ObjectType.Player) continue;
                     if (this.containsPlayer(idToObj[id] as Player)) return true;
                 }
             }
