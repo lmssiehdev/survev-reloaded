@@ -2,7 +2,6 @@ import { beforeEach, expect, test } from "bun:test";
 import { Main } from "../defs/maps/baseDefs.ts";
 import { GameConfig, GasMode } from "../gameConfig.ts";
 import * as net from "../net/net.ts";
-import { ObjectType } from "../net/objectSerializeFns.ts";
 import type { AABB, Circle } from "../utils/coldet.ts";
 import { collider } from "../utils/collider.ts";
 import { util } from "../utils/util.ts";
@@ -219,11 +218,7 @@ test("Update Msg", () => {
     expect(stream.deserializeMsgType()).toBe(net.MsgType.Update);
 
     const outMsg = new net.UpdateMsg();
-    outMsg.deserialize(stream.getStream(), {
-        m_getTypeById() {
-            return ObjectType.Invalid;
-        },
-    });
+    outMsg.deserialize(stream.getStream());
 
     expect(outMsg.activePlayerData).toStrictEqual({
         ...inMsg.activePlayerData,

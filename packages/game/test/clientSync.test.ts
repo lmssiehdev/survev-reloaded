@@ -1,6 +1,5 @@
 import { TeamMode } from "@survev/shared/gameConfig.ts";
 import { BitStream, encodePlayerStat, MsgStream, MsgType, UpdateMsg } from "@survev/shared/net/net.ts";
-import { ObjectType } from "@survev/shared/net/objectSerializeFns.ts";
 import { v2 } from "@survev/shared/utils/v2.ts";
 import { expect, test } from "bun:test";
 import { createGame } from "./gameTestHelpers.ts";
@@ -27,7 +26,7 @@ test("client updates clear previous events and dirty flags without clearing shar
         const stream = new MsgStream(p.client.msgStream.getBuffer());
         expect(stream.deserializeMsgType()).toBe(MsgType.Update);
         const msg = new UpdateMsg();
-        msg.deserialize(stream.stream, { m_getTypeById: () => ObjectType.Invalid });
+        msg.deserialize(stream.stream);
         expect(msg.fullObjects.map(o => o.__id)).toContain(rock.__id);
         expect(msg.partObjects.map(o => o.__id)).toContain(player.__id);
         expect(msg.emotes.map(e => e.type)).toEqual(["emote_gg"]);
@@ -88,7 +87,7 @@ function readUpdate(stream: MsgStream) {
     const packet = new MsgStream(stream.getBuffer());
     expect(packet.deserializeMsgType()).toBe(MsgType.Update);
     const msg = new UpdateMsg();
-    msg.deserialize(packet.stream, { m_getTypeById: () => ObjectType.Invalid });
+    msg.deserialize(packet.stream);
     return msg;
 }
 

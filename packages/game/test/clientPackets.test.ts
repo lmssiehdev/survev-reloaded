@@ -20,10 +20,11 @@ function packet(type: net.MsgType, msg: net.Msg) {
     return stream.getBuffer().slice().buffer;
 }
 
-function join(token: string) {
+function join(token: string, compact = false) {
     const msg = new net.JoinMsg();
     msg.protocol = GameConfig.protocolVersion;
     msg.joinToken = token;
+    msg.compactUpdates = compact;
     return packet(net.MsgType.Join, msg);
 }
 
@@ -140,4 +141,20 @@ test("gameplay exceptions are not treated as malformed packets", () => {
     const data = packet(net.MsgType.Input, new net.InputMsg());
     expect(() => game.clientBarn.handleMsg(data, socket)).toThrow("gameplay failure");
     expect(socket.closed()).toBeFalse();
+});
+
+test("legacy and compact clients share a game and keep their ack cadence", () => {
+    const game = createGame(TeamMode.Solo, "test_normal");
+    const clients = [false, true].map((compact) => {
+        const joinToken = String(compact);
+        game.addJoinTokens([{ joinToken, userId: null, ip: "" }], true);
+        const socket = new TestSocket();
+        game.clientBarn.handleMsg(join(joinToken, compact), socket);
+        return socket.getUserData()!;
+    });
+    game.netSync();
+    for (const client of clients) client.ack = 42;
+    game.netSync();
+    expect([...clients[0].msgStream.getBuffer()]).toEqual([net.MsgType.Update, 0, 0, 0, 0, 0, 42]);
+    expect([...clients[1].msgStream.getBuffer()]).toEqual([net.MsgType.CompactUpdate, 0, 42]);
 });

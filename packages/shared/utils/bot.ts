@@ -4,6 +4,7 @@ import { OutfitDefs } from "../defs/gameObjects/outfitDefs.ts";
 import { UnlockDefs } from "../defs/gameObjects/unlockDefs.ts";
 import { GameConfig, type Input } from "../gameConfig.ts";
 import type { Connection } from "../net/connection.ts";
+import { MotionHistory } from "../net/motion.ts";
 import * as net from "../net/net.ts";
 import { type ObjectData, type ObjectsPartialData, ObjectType } from "../net/objectSerializeFns.ts";
 import type { LocalData } from "../net/updateMsg.ts";
@@ -43,20 +44,6 @@ class ObjectCreator {
 
     getObjById(id: number) {
         return this.idToObj[id];
-    }
-
-    m_getTypeById(id: number, s: net.BitStream) {
-        const obj = this.getObjById(id);
-        if (!obj) {
-            const err = {
-                id,
-                ids: Object.keys(this.idToObj),
-                stream: s.view.view,
-            };
-            console.error("objectPoolErr", `getTypeById${JSON.stringify(err)}`);
-            return ObjectType.Invalid;
-        }
-        return obj.__type;
     }
 
     updateObjFull<Type extends ObjectType>(
@@ -127,6 +114,7 @@ export class Bot {
     connection: Connection;
 
     objectCreator = new ObjectCreator();
+    private readonly motion = new MotionHistory();
 
     inputs: Input[] = [];
 
@@ -152,6 +140,7 @@ export class Bot {
                 const joinMsg = new net.JoinMsg();
 
                 joinMsg.bot = true;
+                joinMsg.compactUpdates = true;
                 joinMsg.name = `BOT_${this.id}`;
                 joinMsg.isMobile = false;
                 joinMsg.protocol = GameConfig.protocolVersion;
@@ -208,9 +197,10 @@ export class Bot {
                 msg.deserialize(stream);
                 break;
             }
-            case net.MsgType.Update: {
-                const msg = new net.UpdateMsg();
-                msg.deserialize(stream, this.objectCreator);
+            case net.MsgType.Update:
+            case net.MsgType.CompactUpdate: {
+                const msg = new net.UpdateMsg(type === net.MsgType.CompactUpdate ? this.motion : undefined);
+                msg.deserialize(stream);
 
                 if (msg.activePlayerData.weapsDirty) {
                     this.weapons = msg.activePlayerData.weapons;

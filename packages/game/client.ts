@@ -1,6 +1,7 @@
 import type { EmoteDef } from "@survev/shared/defs/gameObjects/emoteDefs.ts";
 import { GameObjectDefs } from "@survev/shared/defs/register.ts";
 import { GameConfig } from "@survev/shared/gameConfig.ts";
+import { MotionHistory } from "@survev/shared/net/motion.ts";
 import * as net from "@survev/shared/net/net.ts";
 import { ObjectType } from "@survev/shared/net/objectSerializeFns.ts";
 import { SpectateAction } from "@survev/shared/net/spectateMsg.ts";
@@ -116,13 +117,13 @@ export class ClientBarn {
             }
         }
 
-        const client = new Client(this.game, socket, joinData.userId, joinData.findGameIp);
+        const client = new Client(this.game, socket, joinData.userId, joinData.findGameIp, joinMsg.compactUpdates);
         this.clients.push(client);
 
         client.player = this.game.playerBarn.addPlayer(client, joinMsg, joinData);
     }
 
-    private addSpectatorClient(socket: ClientSocket<Client>, specData: SpectateTokenData) {
+    private addSpectatorClient(socket: ClientSocket<Client>, specData: SpectateTokenData, compact: boolean) {
         const player = this.game.objectRegister.getById(specData.playerId);
 
         if (!player || player.__type !== ObjectType.Player || player.dead) {
@@ -130,7 +131,7 @@ export class ClientBarn {
             return;
         }
 
-        const client = new Client(this.game, socket, null, "");
+        const client = new Client(this.game, socket, null, "", compact);
         this.clients.push(client);
 
         client.specAnon = specData.specAnon;
@@ -177,7 +178,7 @@ export class ClientBarn {
             this.addClientWithPlayer(socket, token.data, msg);
             this.game.joinTokens.delete(msg.joinToken);
         } else {
-            this.addSpectatorClient(socket, token.data);
+            this.addSpectatorClient(socket, token.data, msg.compactUpdates);
         }
     }
 
@@ -285,7 +286,7 @@ export class Client {
     readonly visibility: ClientVisibility;
 
     msgStream = new net.MsgStream(new ArrayBuffer(65536));
-    private readonly updateMsg = new net.UpdateMsg();
+    private readonly updateMsg: net.UpdateMsg;
     msgsToSend: Array<{ type: number; msg: net.Msg }> = [];
 
     // Input is consumed synchronously. Never retain it beyond the current packet.
@@ -297,7 +298,9 @@ export class Client {
         socket: ClientSocket<Client>,
         userId: string | null,
         findGameIp: string,
+        compact = false,
     ) {
+        this.updateMsg = new net.UpdateMsg(compact ? new MotionHistory() : undefined);
         this.userId = userId;
         this.ip = socket.ip();
         this.findGameIp = findGameIp;
@@ -409,7 +412,7 @@ export class Client {
         const radius = this.visibility.collect(player, updateMsg);
         this.collectPlayerStatus(player, updateMsg);
         this.collectEvents(player, updateMsg, radius);
-        msgStream.serializeMsg(net.MsgType.Update, updateMsg);
+        msgStream.serializeMsg(updateMsg.motion ? net.MsgType.CompactUpdate : net.MsgType.Update, updateMsg);
 
         for (let i = 0; i < this.msgsToSend.length; i++) {
             const msg = this.msgsToSend[i];

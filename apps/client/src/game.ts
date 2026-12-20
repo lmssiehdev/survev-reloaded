@@ -1,3 +1,4 @@
+import { MotionHistory } from "@survev/shared/net/motion.ts";
 import * as PIXI from "pixi.js-legacy";
 
 import { GameConfig, Input, TeamMode, WeaponSlot } from "@survev/shared/gameConfig.ts";
@@ -95,6 +96,7 @@ export class Game {
     m_emoteBarn!: EmoteBarn;
     m_shotBarn!: ShotBarn;
     m_objectCreator!: Creator;
+    private motion!: MotionHistory;
 
     m_debugDisplay!: PIXI.Graphics;
     m_canvasMode!: boolean;
@@ -176,6 +178,7 @@ export class Game {
                 joinMessage.useTouch = device.touch;
                 joinMessage.isMobile = device.mobile || window.mobile!;
                 joinMessage.bot = false;
+                joinMessage.compactUpdates = true;
                 joinMessage.loadout = this.m_config.get("loadout")!;
                 this.m_sendMessage(net.MsgType.Join, joinMessage, 8192);
             };
@@ -278,6 +281,7 @@ export class Game {
         };
 
         this.m_objectCreator = new Creator();
+        this.motion = new MotionHistory();
         for (const type in TypeToPool) {
             if (TypeToPool.hasOwnProperty(type)) {
                 this.m_objectCreator.m_registerType(
@@ -1345,9 +1349,10 @@ export class Game {
                 }
                 break;
             }
-            case net.MsgType.Update: {
-                const msg = new net.UpdateMsg();
-                msg.deserialize(stream, this.m_objectCreator);
+            case net.MsgType.Update:
+            case net.MsgType.CompactUpdate: {
+                const msg = new net.UpdateMsg(type === net.MsgType.CompactUpdate ? this.motion : undefined);
+                msg.deserialize(stream);
                 this.m_playing = true;
                 this.m_processGameUpdate(msg);
                 break;

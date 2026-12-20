@@ -1,5 +1,6 @@
 import { GameConfig, type Plane as PlaneType } from "../gameConfig.ts";
 import { v2, type Vec2 } from "../utils/v2.ts";
+import type { MotionHistory } from "./motion.ts";
 import { type AbstractMsg, BitSizes, type BitStream, Constants } from "./net.ts";
 import {
     ObjectSerializeFns,
@@ -13,16 +14,12 @@ export function encodePlayerStat(value: number, bits: 7 | 8) {
     return (value / 100 * ((1 << bits) - 1) + 0.5) | 0;
 }
 
-function serializeActivePlayer(s: BitStream, data: LocalDataWithDirty) {
-    // The seven unchanged flags and the alignment bit fill one byte.
-    if (
-        !data.healthDirty && !data.boostDirty && !data.zoomDirty && !data.actionDirty
-        && !data.inventoryDirty && !data.weapsDirty && !data.spectatorCountDirty
-    ) {
-        s.writeUint8(0);
-        return;
-    }
+function hasLocalData(data: LocalDataWithDirty) {
+    return data.healthDirty || data.boostDirty || data.zoomDirty || data.actionDirty
+        || data.inventoryDirty || data.weapsDirty || data.spectatorCountDirty;
+}
 
+function serializeActivePlayer(s: BitStream, data: LocalDataWithDirty) {
     s.writeBoolean(data.healthDirty);
     if (data.healthDirty) s.writeBits(encodePlayerStat(data.health, 8), 8);
 
@@ -260,6 +257,8 @@ export const UpdateExtFlags = {
 };
 
 export class UpdateMsg implements AbstractMsg {
+    constructor(readonly motion?: MotionHistory) {}
+
     delObjIds: number[] = [];
     fullObjects: Array<
         & ObjectsFullData[ObjectType]
@@ -276,7 +275,8 @@ export class UpdateMsg implements AbstractMsg {
         ObjectsPartialData[ObjectType] & {
             __id: number;
             __type: ObjectType;
-            partialStream: BitStream;
+            // Server-side cache. Decoded objects only carry the fields above.
+            partialStream?: BitStream;
         }
     > = [];
 
@@ -310,76 +310,98 @@ export class UpdateMsg implements AbstractMsg {
     killLeaderDirty = false;
     ack = 0;
 
-    serialize(s: BitStream) {
+    private flags() {
         let flags = 0;
-        const flagsIdx = s.byteIndex;
-        s.writeUint16(flags);
+        if (this.delObjIds.length) flags |= UpdateExtFlags.DeletedObjects;
+        if (this.fullObjects.length) flags |= UpdateExtFlags.FullObjects;
+        if (this.activePlayerIdDirty) flags |= UpdateExtFlags.ActivePlayerId;
+        if (this.gasDirty) flags |= UpdateExtFlags.Gas;
+        if (this.gasTDirty) flags |= UpdateExtFlags.GasCircle;
+        if (this.playerInfos.length) flags |= UpdateExtFlags.PlayerInfos;
+        if (this.deletedPlayerIds.length) flags |= UpdateExtFlags.DeletePlayerIds;
+        if (this.playerStatusDirty) flags |= UpdateExtFlags.PlayerStatus;
+        if (this.groupStatusDirty) flags |= UpdateExtFlags.GroupStatus;
+        if (this.bullets.length) flags |= UpdateExtFlags.Bullets;
+        if (this.explosions.length) flags |= UpdateExtFlags.Explosions;
+        if (this.emotes.length) flags |= UpdateExtFlags.Emotes;
+        if (this.planes.length) flags |= UpdateExtFlags.Planes;
+        if (this.airstrikeZones.length) flags |= UpdateExtFlags.AirstrikeZones;
+        if (this.mapIndicators.length) flags |= UpdateExtFlags.MapIndicators;
+        if (this.killLeaderDirty) flags |= UpdateExtFlags.KillLeader;
+        return flags;
+    }
 
-        if (this.delObjIds.length) {
+    serialize(s: BitStream) {
+        const flags = this.flags();
+        const local = hasLocalData(this.activePlayerData);
+        const motion = this.motion;
+        if (motion) {
+            // Six bits for the partial count (63 escapes to uint16), then local data and extension flags.
+            const count = this.partObjects.length;
+            s.writeUint8(Math.min(count, 63) | (local ? 64 : 0) | (flags ? 128 : 0));
+            if (count >= 63) s.writeUint16(count);
+        }
+        if (!motion || flags) s.writeUint16(flags);
+
+        if (flags & UpdateExtFlags.DeletedObjects) {
             s.writeArray(this.delObjIds, 16, (id) => {
                 s.writeUint16(id);
             });
-
-            flags |= UpdateExtFlags.DeletedObjects;
         }
 
-        if (this.fullObjects.length) {
+        if (flags & UpdateExtFlags.FullObjects) {
             s.writeArray(this.fullObjects, 16, (obj) => {
                 s.writeBytes(obj.partialStream, 0, obj.partialStream.byteIndex);
                 s.writeBytes(obj.fullStream, 0, obj.fullStream.byteIndex);
             });
-
-            flags |= UpdateExtFlags.FullObjects;
         }
 
-        s.writeArray(this.partObjects, 16, (obj) => {
-            s.writeBytes(obj.partialStream, 0, obj.partialStream.byteIndex);
-        });
+        if (motion) {
+            motion.reset(this.delObjIds, this.fullObjects);
+            for (const obj of this.partObjects) motion.write(s, obj);
+        } else {
+            s.writeArray(this.partObjects, 16, (obj) => {
+                const src = obj.partialStream!;
+                s.writeBytes(src, 0, src.byteIndex);
+            });
+        }
 
-        if (this.activePlayerIdDirty) {
+        if (flags & UpdateExtFlags.ActivePlayerId) {
             s.writeUint16(this.activePlayerId);
-            flags |= UpdateExtFlags.ActivePlayerId;
         }
 
-        serializeActivePlayer(s, this.activePlayerData);
+        if (local) serializeActivePlayer(s, this.activePlayerData);
+        else if (!motion) s.writeUint8(0);
 
-        if (this.gasDirty) {
+        if (flags & UpdateExtFlags.Gas) {
             serializeGasData(s, this.gasData);
-            flags |= UpdateExtFlags.Gas;
         }
 
-        if (this.gasTDirty) {
+        if (flags & UpdateExtFlags.GasCircle) {
             s.writeFloat(this.gasT, 0, 1, 16);
-            flags |= UpdateExtFlags.GasCircle;
         }
 
-        if (this.playerInfos.length) {
+        if (flags & UpdateExtFlags.PlayerInfos) {
             s.writeArray(this.playerInfos, 8, (info) => {
                 serializePlayerInfo(s, info);
             });
-
-            flags |= UpdateExtFlags.PlayerInfos;
         }
 
-        if (this.deletedPlayerIds.length) {
+        if (flags & UpdateExtFlags.DeletePlayerIds) {
             s.writeArray(this.deletedPlayerIds, 8, (id) => {
                 s.writeUint16(id);
             });
-
-            flags |= UpdateExtFlags.DeletePlayerIds;
         }
 
-        if (this.playerStatusDirty) {
+        if (flags & UpdateExtFlags.PlayerStatus) {
             serializePlayerStatus(s, this.playerStatus);
-            flags |= UpdateExtFlags.PlayerStatus;
         }
 
-        if (this.groupStatusDirty) {
+        if (flags & UpdateExtFlags.GroupStatus) {
             serializeGroupStatus(s, this.groupStatus);
-            flags |= UpdateExtFlags.GroupStatus;
         }
 
-        if (this.bullets.length) {
+        if (flags & UpdateExtFlags.Bullets) {
             s.writeArray(this.bullets, 8, (bullet) => {
                 s.writeUint16(bullet.playerId);
                 s.writeMapPos(bullet.startPos);
@@ -423,21 +445,18 @@ export class UpdateMsg implements AbstractMsg {
             });
 
             s.writeAlignToNextByte();
-            flags |= UpdateExtFlags.Bullets;
         }
 
-        if (this.explosions.length) {
+        if (flags & UpdateExtFlags.Explosions) {
             s.writeArray(this.explosions, 8, (explosion) => {
                 s.writeMapPos(explosion.pos);
                 s.writeGameType(explosion.type);
                 s.writeBits(explosion.layer, 2);
                 s.writeAlignToNextByte();
             });
-
-            flags |= UpdateExtFlags.Explosions;
         }
 
-        if (this.emotes.length) {
+        if (flags & UpdateExtFlags.Emotes) {
             s.writeArray(this.emotes, 8, (emote) => {
                 s.writeUint16(emote.playerId);
                 s.writeGameType(emote.type);
@@ -449,11 +468,9 @@ export class UpdateMsg implements AbstractMsg {
                 }
                 s.writeAlignToNextByte();
             });
-
-            flags |= UpdateExtFlags.Emotes;
         }
 
-        if (this.planes.length) {
+        if (flags & UpdateExtFlags.Planes) {
             s.writeArray(this.planes, 8, (plane) => {
                 s.writeUint8(plane.id);
                 s.writeVec(
@@ -468,11 +485,9 @@ export class UpdateMsg implements AbstractMsg {
                 s.writeBoolean(plane.actionComplete);
                 s.writeBits(plane.action, 3);
             });
-
-            flags |= UpdateExtFlags.Planes;
         }
 
-        if (this.airstrikeZones.length) {
+        if (flags & UpdateExtFlags.AirstrikeZones) {
             s.writeArray(this.airstrikeZones, 8, (zone) => {
                 s.writeMapPos(zone.pos, 12);
                 s.writeFloat(zone.rad, 0, Constants.AirstrikeZoneMaxRad, 8);
@@ -480,10 +495,9 @@ export class UpdateMsg implements AbstractMsg {
             });
 
             s.writeAlignToNextByte();
-            flags |= UpdateExtFlags.AirstrikeZones;
         }
 
-        if (this.mapIndicators.length) {
+        if (flags & UpdateExtFlags.MapIndicators) {
             s.writeArray(this.mapIndicators, BitSizes.MapIndicators, (indicator) => {
                 s.writeBits(indicator.id, BitSizes.MapIndicators);
                 s.writeBoolean(indicator.dead);
@@ -493,28 +507,21 @@ export class UpdateMsg implements AbstractMsg {
             });
 
             s.writeAlignToNextByte();
-            flags |= UpdateExtFlags.MapIndicators;
         }
 
-        if (this.killLeaderDirty) {
+        if (flags & UpdateExtFlags.KillLeader) {
             s.writeUint16(this.killLeaderId);
             s.writeUint8(this.killLeaderKills);
-            flags |= UpdateExtFlags.KillLeader;
         }
 
         s.writeUint8(this.ack);
-        const idx = s.byteIndex;
-        s.byteIndex = flagsIdx;
-        s.writeUint16(flags);
-        s.byteIndex = idx;
     }
 
-    // @ts-expect-error deserialize only accept one argument for now
-    deserialize(
-        s: BitStream,
-        objectCreator: { m_getTypeById: (id: number, s: BitStream) => ObjectType },
-    ) {
-        const flags = s.readUint16();
+    deserialize(s: BitStream) {
+        const motion = this.motion;
+        const header = motion ? s.readUint8() : 0;
+        const count = (header & 63) === 63 ? s.readUint16() : header & 63;
+        const flags = !motion || (header & 128) ? s.readUint16() : 0;
 
         if ((flags & UpdateExtFlags.DeletedObjects) != 0) {
             this.delObjIds = s.readArray(16, () => {
@@ -538,18 +545,22 @@ export class UpdateMsg implements AbstractMsg {
             });
         }
 
-        this.partObjects = s.readArray(16, () => {
+        motion?.reset(this.delObjIds, this.fullObjects);
+        const length = motion ? count : s.readUint16();
+        for (let i = 0; i < length; i++) {
+            const tag = s.readUint8();
+            if (motion && tag >= 32) {
+                this.partObjects.push(motion.read(s, tag));
+                continue;
+            }
             const data = {} as this["partObjects"][0];
-            data.__type = s.readUint8();
+            data.__type = tag;
             data.__id = s.readUint16();
-
-            // temporary disabled because of issues
-            // data.__type = objectCreator.m_getTypeById(data.__id, s);
+            motion?.remember(s, data.__type, data.__id);
             ObjectSerializeFns[data.__type].deserializePart(s, data as any);
-
             s.readAlignToNextByte();
-            return data;
-        });
+            this.partObjects.push(data);
+        }
 
         if ((flags & UpdateExtFlags.ActivePlayerId) != 0) {
             this.activePlayerId = s.readUint16();
@@ -557,7 +568,12 @@ export class UpdateMsg implements AbstractMsg {
         }
 
         const activePlayerData = {} as LocalDataWithDirty;
-        deserializeActivePlayer(s, activePlayerData);
+        if (!motion || (header & 64)) deserializeActivePlayer(s, activePlayerData);
+        else {
+            activePlayerData.healthDirty = activePlayerData.boostDirty = activePlayerData.zoomDirty = false;
+            activePlayerData.actionDirty = activePlayerData.inventoryDirty = activePlayerData.weapsDirty = false;
+            activePlayerData.spectatorCountDirty = false;
+        }
         this.activePlayerData = activePlayerData;
 
         if ((flags & UpdateExtFlags.Gas) != 0) {

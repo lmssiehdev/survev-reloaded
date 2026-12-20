@@ -310,6 +310,7 @@ export enum MsgType {
     UpdatePass,
     AliveCounts,
     PerkModeRoleSelect,
+    CompactUpdate,
 }
 
 export enum PickupMsgType {

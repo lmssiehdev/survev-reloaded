@@ -178,7 +178,8 @@ class BunSocket extends ClientSocket<Client> {
 
     send(data: Uint8Array<ArrayBuffer>): void {
         if (this._closed) return;
-        this._socket.sendBinary(data);
+        // A dropped update invalidates later deltas. Backpressure (-1) still queues the frame.
+        if (this._socket.sendBinary(data) === 0) this.close("host_closed");
     }
 
     close(reason?: GameWsDisconnectReason): void {
