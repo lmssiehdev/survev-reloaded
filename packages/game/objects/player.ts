@@ -210,20 +210,14 @@ export class PlayerBarn {
     }
 
     activatePlayer(player: Player, group?: Group, team?: Team) {
-        if (team && group) {
-            team.addPlayer(player);
+        team?.addPlayer(player);
+        if (group) {
             group.addPlayer(player);
-            player.setGroupStatuses();
-        } else if (!team && group) {
-            group.addPlayer(player);
-            player.teamId = player.groupId;
-            player.setGroupStatuses();
-        } else if (team && !group) {
-            team.addPlayer(player);
-            player.groupId = this.groupIdAllocator.getNextId();
+            group.statusDirty = true;
         } else {
-            player.groupId = player.teamId = this.groupIdAllocator.getNextId();
+            player.groupId = this.groupIdAllocator.getNextId();
         }
+        if (!team) player.teamId = player.groupId;
 
         if (player.game.map.perkMode) {
             /*
@@ -394,6 +388,7 @@ export class PlayerBarn {
         }
         if (player.group) {
             player.group.removePlayer(player);
+            player.group.statusDirty = true;
 
             if (player.group.players.length <= 0) {
                 util.removeFrom(this.groups, player.group);
@@ -421,6 +416,8 @@ export class PlayerBarn {
         this.aliveCountDirty = false;
         this.killLeaderDirty = false;
 
+        for (const group of this.groups) group.statusDirty = false;
+
         const flushPlayerStatus = this.playerStatusTicker > this.playerStatusRate;
         if (flushPlayerStatus) {
             this.playerStatusTicker = 0;
@@ -435,7 +432,6 @@ export class PlayerBarn {
             player.inventoryDirty = false;
             player.weapsDirty = false;
             player.spectatorCountDirty = false;
-            player.groupStatusDirty = false;
             if (flushPlayerStatus) {
                 player.playerStatusDirty = false;
             }
@@ -574,6 +570,10 @@ export class PlayerBarn {
     }
 }
 
+function statChanged(previous: number, current: number, bits: 7 | 8) {
+    return net.encodePlayerStat(previous, bits) !== net.encodePlayerStat(current, bits);
+}
+
 export class Player extends BaseGameObject {
     override readonly __type = ObjectType.Player;
 
@@ -627,20 +627,6 @@ export class Player extends BaseGameObject {
     group: Group | undefined = undefined;
 
     /**
-     * set true if any member on the team changes health or disconnects
-     */
-    groupStatusDirty = false;
-
-    setGroupStatuses() {
-        if (!this.game.isTeamMode) return;
-
-        const teammates = this.group!.players;
-        for (const t of teammates) {
-            t.groupStatusDirty = true;
-        }
-    }
-
-    /**
      * for updating player and teammate locations in the minimap client UI
      */
     playerStatusDirty = false;
@@ -654,9 +640,12 @@ export class Player extends BaseGameObject {
     set health(health: number) {
         health = math.clamp(health, 0, GameConfig.player.health);
         if (this._health === health) return;
+        // Local health is sent at 8 bits, squad health at 7. Their rounding boundaries differ.
+        this.healthDirty ||= statChanged(this._health, health, 8);
+        if (this.group && statChanged(this._health, health, 7)) {
+            this.group.statusDirty = true;
+        }
         this._health = health;
-        this.healthDirty = true;
-        this.setGroupStatuses();
 
         if (this.obstacleOutfit) {
             const healthT = math.clamp(this._health / 100, 0, 1);
@@ -669,14 +658,16 @@ export class Player extends BaseGameObject {
     }
 
     minBoost = 0;
-    lastBoost = 0;
 
     private _boost = 0;
     get boost() {
         return this._boost;
     }
     set boost(boost: number) {
-        this._boost = math.clamp(boost, 0, 100);
+        boost = math.clamp(boost, 0, 100);
+        if (this._boost === boost) return;
+        this.boostDirty ||= statChanged(this._boost, boost, 8);
+        this._boost = boost;
     }
 
     speed: number = 0;
@@ -1554,13 +1545,6 @@ export class Player extends BaseGameObject {
             this.boost = 0;
         }
 
-        // only set to dirty if it changed enough from last time we sent it
-        // since it only uses 8 bits the precision is really low and sending it every tick is a waste
-        if (!math.eqAbs(this.lastBoost, this.boost, 0.1)) {
-            this.lastBoost = this.boost;
-            this.boostDirty = true;
-        }
-
         if (this.hasPerk("gotw")) {
             this.health += PerkProperties.gotw.healthRegen * dt;
         }
@@ -1739,7 +1723,7 @@ export class Player extends BaseGameObject {
                         }
 
                         target.setDirty();
-                        target.setGroupStatuses();
+                        if (target.group) target.group.statusDirty = true;
                     });
                 }
 
@@ -2502,10 +2486,6 @@ export class Player extends BaseGameObject {
         }
 
         this.health -= finalDamage;
-
-        if (this.game.isTeamMode) {
-            this.setGroupStatuses();
-        }
 
         if (this._health === 0) {
             if (!this.downed && this.hasPerk("self_revive")) {

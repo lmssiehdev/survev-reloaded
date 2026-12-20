@@ -208,8 +208,10 @@ export class ClientBarn {
         player.touchMoveActive = false;
 
         player.setPartDirty();
-        player.group?.checkPlayers();
-        player.setGroupStatuses();
+        if (player.group) {
+            player.group.checkPlayers();
+            player.group.statusDirty = true;
+        }
         player.questManager.flushProgress();
 
         if (player.canDespawn()) {
@@ -500,17 +502,10 @@ export class Client {
             updateMsg.playerStatus = player.getPlayerStatus();
         }
 
-        updateMsg.groupStatusDirty = false;
-        if (player.group && (player.groupStatusDirty || updateMsg.activePlayerIdDirty)) {
-            updateMsg.groupStatusDirty = true;
-            clearList(updateMsg.groupStatus);
-            for (const p of player.group.players) {
-                updateMsg.groupStatus.push({
-                    health: p.health,
-                    disconnected: p.disconnected,
-                });
-            }
-        }
+        const group = player.group;
+        updateMsg.groupStatusDirty = !!group && (group.statusDirty || updateMsg.activePlayerIdDirty);
+        // GroupStatus only reads health and disconnected. Borrow the roster until serialization.
+        if (group && updateMsg.groupStatusDirty) updateMsg.groupStatus = group.players;
     }
 
     private shouldSendEmote(player: Player, emote: Emote) {

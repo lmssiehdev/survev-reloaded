@@ -95,6 +95,7 @@ class BasePlayerGroup {
 }
 
 export class Group extends BasePlayerGroup {
+    statusDirty = true;
     hash: string;
 
     autoFill: boolean;

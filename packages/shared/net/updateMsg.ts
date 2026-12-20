@@ -8,6 +8,11 @@ import {
     type ObjectType,
 } from "./objectSerializeFns.ts";
 
+/** Health and boost are clamped to 0–100 by Player. Round once at the wire precision. */
+export function encodePlayerStat(value: number, bits: 7 | 8) {
+    return (value / 100 * ((1 << bits) - 1) + 0.5) | 0;
+}
+
 function serializeActivePlayer(s: BitStream, data: LocalDataWithDirty) {
     // The seven unchanged flags and the alignment bit fill one byte.
     if (
@@ -19,10 +24,10 @@ function serializeActivePlayer(s: BitStream, data: LocalDataWithDirty) {
     }
 
     s.writeBoolean(data.healthDirty);
-    if (data.healthDirty) s.writeFloat(data.health, 0, 100, 8);
+    if (data.healthDirty) s.writeBits(encodePlayerStat(data.health, 8), 8);
 
     s.writeBoolean(data.boostDirty);
-    if (data.boostDirty) s.writeFloat(data.boost, 0, 100, 8);
+    if (data.boostDirty) s.writeBits(encodePlayerStat(data.boost, 8), 8);
 
     s.writeBoolean(data.zoomDirty);
     if (data.zoomDirty) s.writeUint8(data.zoom);
@@ -159,7 +164,7 @@ function deserializePlayerStatus(s: BitStream): PlayerStatus[] {
 
 function serializeGroupStatus(s: BitStream, players: GroupStatus[]) {
     s.writeArray(players, 8, (status) => {
-        s.writeFloat(status.health, 0, 100, 7);
+        s.writeBits(encodePlayerStat(status.health, 7), 7);
         s.writeBoolean(status.disconnected);
     });
 }

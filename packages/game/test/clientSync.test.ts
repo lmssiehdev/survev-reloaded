@@ -1,5 +1,5 @@
 import { TeamMode } from "@survev/shared/gameConfig.ts";
-import { MsgStream, MsgType, UpdateMsg } from "@survev/shared/net/net.ts";
+import { BitStream, encodePlayerStat, MsgStream, MsgType, UpdateMsg } from "@survev/shared/net/net.ts";
 import { ObjectType } from "@survev/shared/net/objectSerializeFns.ts";
 import { v2 } from "@survev/shared/utils/v2.ts";
 import { expect, test } from "bun:test";
@@ -82,4 +82,87 @@ test("repeated portrait inputs do not restart the camera rotation delay", () => 
     view.update(0.25, player.zoom);
     game.netSync();
     expect(max.x - min.x).toBeLessThan(max.y - min.y);
+});
+
+function readUpdate(stream: MsgStream) {
+    const packet = new MsgStream(stream.getBuffer());
+    expect(packet.deserializeMsgType()).toBe(MsgType.Update);
+    const msg = new UpdateMsg();
+    msg.deserialize(packet.stream, { m_getTypeById: () => ObjectType.Invalid });
+    return msg;
+}
+
+test("regeneration sends only changes visible at each recipient's precision", () => {
+    const game = createGame(TeamMode.Duo, "test_normal");
+    const group = game.playerBarn.addGroup(false);
+    const player = game.playerBarn.addTestPlayer({ group });
+    const teammate = game.playerBarn.addTestPlayer({ group });
+    game.netSync();
+
+    // Apply each delta as the client would, starting with full health and zero boost.
+    let health = 100;
+    let boost = 0;
+    let teamHealth = 100;
+    for (let i = 0; i <= 240; i++) {
+        player.health = 39 + i / 100;
+        player.boost = 60 - i / 100;
+        game.netSync();
+        const own = readUpdate(player.client.msgStream);
+        const other = readUpdate(teammate.client.msgStream);
+        const data = own.activePlayerData;
+        const expectedHealth = Math.round(player.health / 100 * 255) / 255 * 100;
+        const expectedBoost = Math.round(player.boost / 100 * 255) / 255 * 100;
+        const expectedTeam = Math.round(player.health / 100 * 127) / 127 * 100;
+        expect(data.healthDirty).toBe(health !== expectedHealth);
+        expect(data.boostDirty).toBe(boost !== expectedBoost);
+        expect(other.groupStatusDirty).toBe(teamHealth !== expectedTeam);
+        expect(own.groupStatusDirty).toBe(other.groupStatusDirty);
+        if (data.healthDirty) health = data.health;
+        if (data.boostDirty) boost = data.boost;
+        if (other.groupStatusDirty) teamHealth = other.groupStatus[0].health;
+        expect(health).toBe(expectedHealth);
+        expect(boost).toBe(expectedBoost);
+        expect(teamHealth).toBe(expectedTeam);
+    }
+});
+
+test("squad status still reaches observers on target changes and disconnects", () => {
+    const game = createGame(TeamMode.Duo, "test_normal");
+    const group = game.playerBarn.addGroup(false);
+    const target = game.playerBarn.addTestPlayer({ group });
+    const teammate = game.playerBarn.addTestPlayer({ group });
+    const observer = game.playerBarn.addTestPlayer({});
+    teammate.health = 55;
+    teammate.timeAlive = 60;
+    game.netSync();
+    observer.client.spectating = target;
+    game.netSync();
+    const first = readUpdate(observer.client.msgStream);
+    expect(first.groupStatus[1].health).toBeCloseTo(55, 0);
+    expect(first.groupStatus[1].disconnected).toBeFalse();
+    expect(readUpdate(target.client.msgStream).groupStatusDirty).toBeFalse();
+
+    game.clientBarn.handleSocketClose(teammate.client.socket);
+    game.netSync();
+    for (const p of [target, observer]) {
+        expect(readUpdate(p.client.msgStream).groupStatus[1].disconnected).toBeTrue();
+    }
+    game.netSync();
+    expect(readUpdate(observer.client.msgStream).groupStatusDirty).toBeFalse();
+});
+
+test("player stat encoding matches the float writer at rounding boundaries", () => {
+    const stream = new BitStream(new ArrayBuffer(2));
+    for (const bits of [7, 8] as const) {
+        const max = (1 << bits) - 1;
+        for (let i = 0; i < max; i++) {
+            const boundary = (i + 0.5) / max * 100;
+            for (const value of [boundary - 1e-10, boundary, boundary + 1e-10]) {
+                stream.index = 0;
+                stream.writeFloat(value, 0, 100, bits);
+                stream.index = 0;
+                expect(encodePlayerStat(value, bits)).toBe(stream.readBits(bits));
+            }
+        }
+    }
 });
