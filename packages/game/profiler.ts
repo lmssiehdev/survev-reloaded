@@ -1,51 +1,22 @@
-interface Sample {
-    name: string;
-    started: number;
-    ended: number;
-    took: number;
-}
-
-interface Stack {
-    name: string;
-    started: number;
-}
-
+/** Game.update runs the same phases in sequence. Only a slow tick needs a sorted report. */
 export class Profiler {
-    samples: Record<string, Sample> = {};
-    stack: Array<Stack> = [];
+    readonly samples: Record<string, number> = {};
+    private previous = 0;
 
-    addSample(name: string) {
-        this.stack.push({
-            name,
-            started: performance.now(),
-        });
+    start() {
+        this.previous = performance.now();
     }
 
-    endSample() {
+    mark(phase: string) {
         const now = performance.now();
-        const last = this.stack.pop()!;
-
-        this.samples[last.name] = {
-            name: last.name,
-            started: last.started,
-            ended: now,
-            took: now - last.started,
-        };
+        this.samples[phase] = now - this.previous;
+        this.previous = now;
     }
 
     getStats() {
-        return Object.values(this.samples)
-            .sort((b, a) => {
-                return a.took - b.took;
-            })
-            .map((s) => {
-                return `${`${s.took.toFixed(2)}ms`.padEnd(8)} ${s.name}`;
-            })
+        return Object.entries(this.samples)
+            .sort((a, b) => b[1] - a[1])
+            .map(([name, ms]) => `${`${ms.toFixed(2)}ms`.padEnd(8)} ${name}`)
             .join("\n");
-    }
-
-    flush() {
-        this.samples = {};
-        this.stack = [];
     }
 }

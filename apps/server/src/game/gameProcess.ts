@@ -4,7 +4,6 @@ import type { SaveGameBody } from "@survev/contracts";
 import type { Client } from "@survev/game/client.ts";
 import type { QuestProgress } from "@survev/game/game.ts";
 import { GameRunner } from "@survev/game/gameRunner.ts";
-import { type ProcessMsg, ProcessMsgType } from "@survev/game/ipcTypes.ts";
 import { ClientSocket } from "@survev/game/socket.ts";
 import { flatStats } from "@survev/game/tickStats.ts";
 import { flushLogs, getLogger, installCrashHandlers, setupLogging, startProcessStats } from "@survev/logger/index.ts";
@@ -19,10 +18,11 @@ import { serverGameOptions } from "../utils/serverGameOptions.ts";
 import { LOST_GAME_DATA_DIR } from "../utils/types.ts";
 import { UWS_BACKPRESSURE_LIMIT } from "../utils/websocket.ts";
 import { type IdleSocketData, IdleSocketMonitor } from "./idleSockets.ts";
+import { ProcessMsgType, type WorkerCommand, type WorkerReport } from "./workerMessages.ts";
 
 const port: number = parentPort ? workerData.port : parseInt(process.argv[2]);
 
-function send(msg: ProcessMsg) {
+function send(msg: WorkerReport) {
     if (parentPort) parentPort.postMessage(msg);
     else if (process.connected) process.send!(msg);
 }
@@ -89,12 +89,6 @@ const runner = new GameRunner({
         });
     },
 });
-// also a keep alive, the manager kills processes it hasn't heard from in 10 seconds
-setInterval(() => {
-    if (runner.game) runner.game.updateData();
-    else send({ type: ProcessMsgType.KeepAlive });
-}, 5000);
-
 async function shutdown() {
     procLogger.info("game.proc.parent_disconnected", { gameId: runner.game?.id });
     runner.abort("server_restart");
@@ -126,7 +120,7 @@ startProcessStats(() => {
 }, sharedEnv.PROCESS_STATS_MS);
 
 let lastMsgTime = Date.now();
-function onMessage(msg: ProcessMsg) {
+function onMessage(msg: WorkerCommand) {
     lastMsgTime = Date.now();
     switch (msg.type) {
         case ProcessMsgType.Create:
@@ -144,12 +138,15 @@ function onMessage(msg: ProcessMsg) {
     }
 }
 
+// A live snapshot doubles as the heartbeat and refreshes the match clock.
 setInterval(async () => {
     if (Date.now() - lastMsgTime > 10000) {
         procLogger.warn("game.proc.parent_silent", { gameId: runner.game?.id });
         await flushLogs();
         process.exit();
     }
+    if (runner.game) runner.game.updateData();
+    else send({ type: ProcessMsgType.KeepAlive });
 }, 5000);
 
 interface GameSocketData extends IdleSocketData {

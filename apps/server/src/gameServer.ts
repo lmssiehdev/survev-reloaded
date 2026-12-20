@@ -10,7 +10,6 @@ import {
     zSaveGameMatchData,
     zSpectateGamePrivateBody,
 } from "@survev/contracts";
-import { HandleState } from "@survev/game/gamePool.ts";
 import { getLogger, installCrashHandlers, logProcessStart, setupLogging } from "@survev/logger/index.ts";
 import { GameConfig, TeamMode } from "@survev/shared/gameConfig.ts";
 import { existsSync } from "node:fs";
@@ -52,27 +51,12 @@ class GameServer {
             return { error: "invalid_region" };
         }
 
-        const game = await this.manager.findGame({
-            region: body.region,
-            version: body.version,
-            autoFill: body.autoFill,
-            mapName: body.mapName,
-            teamMode: body.teamMode,
-            playerData: body.playerData,
-        });
-        if (!game) {
-            return {
-                error: "full",
-            };
-        }
-
-        return {
-            urls: this.getUrlsForGame(game),
-        };
+        const game = await this.manager.findGame(body);
+        return game ? { urls: this.getUrlsForGame(game) } : { error: "full" };
     }
 
     async findGameToSpectate(body: SpectateGamePrivateBody): Promise<SpectateGamePrivateRes> {
-        const data = await this.manager.findGamesWithPlayer(body);
+        const data = this.manager.findGamesWithPlayer(body);
 
         return {
             players: data.map((d) => {
@@ -95,7 +79,7 @@ class GameServer {
     async sendData() {
         const { error } = await apiPrivateRouter.update_region.post({
             data: {
-                playerCount: this.manager.getPlayerCount(),
+                playerCount: this.manager.games.values().reduce((sum, worker) => sum + worker.gameData.aliveCount, 0),
                 url: env.REGION_URL,
                 l10n: env.REGION_L10N,
             },
@@ -216,16 +200,15 @@ const app = Bun.serve({
                 }
 
                 return Response.json({
-                    gameCount: server.manager.games.length,
-                    games: server.manager.games.map(p => {
-                        return {
-                            state: HandleState[p.state],
-                            reusedCount: p.reusedCount,
-                            avaliableSlots: p.availableSlots,
-                            port: p.port,
-                            gameData: p.gameData,
-                        };
-                    }),
+                    gameCount: server.manager.games.size,
+                    games: Array.from(server.manager.games.values(), p => ({
+                        state: p.state,
+                        reusedCount: p.reusedCount,
+                        // Preserve the original spelling on the status endpoint.
+                        avaliableSlots: p.availableSlots,
+                        port: p.port,
+                        gameData: p.gameData,
+                    })),
                 });
             },
         },
