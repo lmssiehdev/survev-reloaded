@@ -1,7 +1,7 @@
 import { getLogger } from "@survev/logger/index.ts";
 import { MapId, TeamMode } from "@survev/shared/gameConfig.ts";
 import { type LeaderboardRequest, type LeaderboardResponse, zLeaderboardsRequest } from "@survev/shared/types/stats.ts";
-import { and, count, eq, gte, inArray, ne, type SQL, sql } from "drizzle-orm";
+import { and, count, eq, gte, inArray, ne, sql } from "drizzle-orm";
 import { Elysia } from "elysia";
 import { db } from "../db/index.ts";
 import { matchData, users } from "../db/schema.ts";
@@ -81,7 +81,7 @@ async function soloLeaderboardQuery(params: LeaderboardRequest) {
             teamMode: matchData.teamMode,
             games: count(sql`DISTINCT(match_data.game_id)`),
             slug: users.slug,
-            val: sql.raw(`${typeToQuery[type]} as val`) as SQL<number>,
+            val: sql.raw(`${typeToQuery[type]} as val`).mapWith(Number),
         })
         .from(matchData)
         .leftJoin(users, eq(users.id, matchData.userId))
@@ -129,7 +129,7 @@ async function multiplePlayersQuery({
                 )
             )`,
             region: matchData.region,
-            val: sql<number>`SUM(${matchData.kills}) as val`,
+            val: sql`SUM(${matchData.kills}) as val`.mapWith(Number),
         })
         .from(matchData)
         .where(

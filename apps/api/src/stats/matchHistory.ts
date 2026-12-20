@@ -1,6 +1,6 @@
-import type { TeamMode } from "@survev/shared/gameConfig.ts";
 import { ALL_TEAM_MODES, type MatchHistoryResponse, zMatchHistoryRequest } from "@survev/shared/types/stats.ts";
 import { util } from "@survev/shared/utils/util.ts";
+import { EmptyFilter } from "drizzle-orm/relations";
 import { Elysia } from "elysia";
 import { db } from "../db/index.ts";
 import { query, respond } from "../lib/errors.ts";
@@ -17,7 +17,7 @@ export const matchHistoryRoutes = new Elysia().post(
                     matches: {
                         where: {
                             createdAt: { gt: new Date(Date.now() - util.daysToMs(7)) },
-                            ...(teamModeFilter != ALL_TEAM_MODES && { teamMode: teamModeFilter as TeamMode }),
+                            teamMode: teamModeFilter === ALL_TEAM_MODES ? EmptyFilter : teamModeFilter,
                         },
                         orderBy: { createdAt: "desc" },
                         offset,

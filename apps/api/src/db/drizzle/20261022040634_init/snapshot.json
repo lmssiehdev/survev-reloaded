@@ -1,100 +1,793 @@
 {
-  "version": "8",
+  "type": "base",
+  "version": "10",
   "dialect": "postgres",
   "id": "74e86688-6595-42b6-850b-3b6d3bc440f6",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "ban_kind"
+      ],
+      "writes": [
+        "s|enum|public.ban_kind",
+        "n|enum|public.ban_kind",
+        "e|enum|public.ban_kind",
+        "n|type|public.ban_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "account"
+      ],
+      "writes": [
+        "s|tbl|public.account",
+        "n|tbl|public.account",
+        "e|tbl|public.account",
+        "n|rel|public.account",
+        "n|type|public.account",
+        "n|rel|public.account_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "bans"
+      ],
+      "writes": [
+        "s|tbl|public.bans",
+        "n|tbl|public.bans",
+        "e|tbl|public.bans",
+        "n|rel|public.bans",
+        "n|type|public.bans",
+        "n|rel|public.bans_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.ban_kind"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "items"
+      ],
+      "writes": [
+        "s|tbl|public.items",
+        "n|tbl|public.items",
+        "e|tbl|public.items",
+        "n|rel|public.items",
+        "n|type|public.items"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "match_data"
+      ],
+      "writes": [
+        "s|tbl|public.match_data",
+        "n|tbl|public.match_data",
+        "e|tbl|public.match_data",
+        "n|rel|public.match_data",
+        "n|type|public.match_data",
+        "n|rel|public.match_data_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "player_ips"
+      ],
+      "writes": [
+        "s|tbl|public.player_ips",
+        "n|tbl|public.player_ips",
+        "e|tbl|public.player_ips",
+        "n|rel|public.player_ips",
+        "n|type|public.player_ips",
+        "n|rel|public.player_ips_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_settings"
+      ],
+      "writes": [
+        "s|tbl|public.server_settings",
+        "n|tbl|public.server_settings",
+        "e|tbl|public.server_settings",
+        "n|rel|public.server_settings",
+        "n|type|public.server_settings",
+        "n|rel|public.server_settings_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "session"
+      ],
+      "writes": [
+        "s|tbl|public.session",
+        "n|tbl|public.session",
+        "e|tbl|public.session",
+        "n|rel|public.session",
+        "n|type|public.session",
+        "n|rel|public.session_pkey",
+        "n|rel|public.session_token_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_pass"
+      ],
+      "writes": [
+        "s|tbl|public.user_pass",
+        "n|tbl|public.user_pass",
+        "e|tbl|public.user_pass",
+        "n|rel|public.user_pass",
+        "n|type|public.user_pass"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_quest"
+      ],
+      "writes": [
+        "s|tbl|public.user_quest",
+        "n|tbl|public.user_quest",
+        "e|tbl|public.user_quest",
+        "n|rel|public.user_quest",
+        "n|type|public.user_quest",
+        "n|rel|public.user_quest_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "users"
+      ],
+      "writes": [
+        "s|tbl|public.users",
+        "n|tbl|public.users",
+        "e|tbl|public.users",
+        "n|rel|public.users",
+        "n|type|public.users",
+        "n|rel|public.users_pkey",
+        "n|rel|public.users_email_key",
+        "n|rel|public.users_slug_key"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "verification"
+      ],
+      "writes": [
+        "s|tbl|public.verification",
+        "n|tbl|public.verification",
+        "e|tbl|public.verification",
+        "n|rel|public.verification",
+        "n|type|public.verification",
+        "n|rel|public.verification_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "account",
+        "account_provider_account_idx"
+      ],
+      "writes": [
+        "s|idx|public.account_provider_account_idx",
+        "n|idx|public.account_provider_account_idx",
+        "e|idx|public.account_provider_account_idx",
+        "n|rel|public.account_provider_account_idx"
+      ],
+      "reads": [
+        "n|tbl|public.account",
+        "n|sch|public",
+        "n|col|public.account.provider_id",
+        "n|col|public.account.account_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "account",
+        "account_user_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.account_user_id_idx",
+        "n|idx|public.account_user_id_idx",
+        "e|idx|public.account_user_id_idx",
+        "n|rel|public.account_user_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.account",
+        "n|sch|public",
+        "n|col|public.account.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "bans",
+        "bans_unrevoked_target_idx"
+      ],
+      "writes": [
+        "s|idx|public.bans_unrevoked_target_idx",
+        "n|idx|public.bans_unrevoked_target_idx",
+        "e|idx|public.bans_unrevoked_target_idx",
+        "n|rel|public.bans_unrevoked_target_idx"
+      ],
+      "reads": [
+        "n|tbl|public.bans",
+        "n|sch|public",
+        "n|col|public.bans.kind",
+        "n|col|public.bans.target"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "items",
+        "uq_items_user_type"
+      ],
+      "writes": [
+        "s|idx|public.uq_items_user_type",
+        "n|idx|public.uq_items_user_type",
+        "e|idx|public.uq_items_user_type",
+        "n|rel|public.uq_items_user_type"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|col|public.items.user_id",
+        "n|col|public.items.type"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "match_data",
+        "idx_match_data_user_stats"
+      ],
+      "writes": [
+        "s|idx|public.idx_match_data_user_stats",
+        "n|idx|public.idx_match_data_user_stats",
+        "e|idx|public.idx_match_data_user_stats",
+        "n|rel|public.idx_match_data_user_stats"
+      ],
+      "reads": [
+        "n|tbl|public.match_data",
+        "n|sch|public",
+        "n|col|public.match_data.user_id",
+        "n|col|public.match_data.team_mode",
+        "n|col|public.match_data.rank",
+        "n|col|public.match_data.kills",
+        "n|col|public.match_data.damage_dealt",
+        "n|col|public.match_data.time_alive"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "match_data",
+        "idx_game_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_game_id",
+        "n|idx|public.idx_game_id",
+        "e|idx|public.idx_game_id",
+        "n|rel|public.idx_game_id"
+      ],
+      "reads": [
+        "n|tbl|public.match_data",
+        "n|sch|public",
+        "n|col|public.match_data.game_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "match_data",
+        "idx_user_id"
+      ],
+      "writes": [
+        "s|idx|public.idx_user_id",
+        "n|idx|public.idx_user_id",
+        "e|idx|public.idx_user_id",
+        "n|rel|public.idx_user_id"
+      ],
+      "reads": [
+        "n|tbl|public.match_data",
+        "n|sch|public",
+        "n|col|public.match_data.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "match_data",
+        "idx_match_data_team_query"
+      ],
+      "writes": [
+        "s|idx|public.idx_match_data_team_query",
+        "n|idx|public.idx_match_data_team_query",
+        "e|idx|public.idx_match_data_team_query",
+        "n|rel|public.idx_match_data_team_query"
+      ],
+      "reads": [
+        "n|tbl|public.match_data",
+        "n|sch|public",
+        "n|col|public.match_data.team_mode",
+        "n|col|public.match_data.map_id",
+        "n|col|public.match_data.created_at",
+        "n|col|public.match_data.game_id",
+        "n|col|public.match_data.team_id",
+        "n|col|public.match_data.region",
+        "n|col|public.match_data.kills"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "player_ips",
+        "player_ips_username_idx"
+      ],
+      "writes": [
+        "s|idx|public.player_ips_username_idx",
+        "n|idx|public.player_ips_username_idx",
+        "e|idx|public.player_ips_username_idx",
+        "n|rel|public.player_ips_username_idx"
+      ],
+      "reads": [
+        "n|tbl|public.player_ips",
+        "n|sch|public",
+        "n|col|public.player_ips.username",
+        "n|col|public.player_ips.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "player_ips",
+        "player_ips_user_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.player_ips_user_id_idx",
+        "n|idx|public.player_ips_user_id_idx",
+        "e|idx|public.player_ips_user_id_idx",
+        "n|rel|public.player_ips_user_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.player_ips",
+        "n|sch|public",
+        "n|col|public.player_ips.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "player_ips",
+        "player_ips_ip_hash_idx"
+      ],
+      "writes": [
+        "s|idx|public.player_ips_ip_hash_idx",
+        "n|idx|public.player_ips_ip_hash_idx",
+        "e|idx|public.player_ips_ip_hash_idx",
+        "n|rel|public.player_ips_ip_hash_idx"
+      ],
+      "reads": [
+        "n|tbl|public.player_ips",
+        "n|sch|public",
+        "n|col|public.player_ips.ip_hash"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "player_ips",
+        "player_ips_find_game_ip_hash_idx"
+      ],
+      "writes": [
+        "s|idx|public.player_ips_find_game_ip_hash_idx",
+        "n|idx|public.player_ips_find_game_ip_hash_idx",
+        "e|idx|public.player_ips_find_game_ip_hash_idx",
+        "n|rel|public.player_ips_find_game_ip_hash_idx"
+      ],
+      "reads": [
+        "n|tbl|public.player_ips",
+        "n|sch|public",
+        "n|col|public.player_ips.find_game_ip_hash"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "player_ips",
+        "player_ips_created_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.player_ips_created_at_idx",
+        "n|idx|public.player_ips_created_at_idx",
+        "e|idx|public.player_ips_created_at_idx",
+        "n|rel|public.player_ips_created_at_idx"
+      ],
+      "reads": [
+        "n|tbl|public.player_ips",
+        "n|sch|public",
+        "n|col|public.player_ips.created_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "session",
+        "session_user_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.session_user_id_idx",
+        "n|idx|public.session_user_id_idx",
+        "e|idx|public.session_user_id_idx",
+        "n|rel|public.session_user_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.session",
+        "n|sch|public",
+        "n|col|public.session.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "session",
+        "session_expires_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.session_expires_at_idx",
+        "n|idx|public.session_expires_at_idx",
+        "e|idx|public.session_expires_at_idx",
+        "n|rel|public.session_expires_at_idx"
+      ],
+      "reads": [
+        "n|tbl|public.session",
+        "n|sch|public",
+        "n|col|public.session.expires_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_pass",
+        "user_pass_user_type"
+      ],
+      "writes": [
+        "s|idx|public.user_pass_user_type",
+        "n|idx|public.user_pass_user_type",
+        "e|idx|public.user_pass_user_type",
+        "n|rel|public.user_pass_user_type"
+      ],
+      "reads": [
+        "n|tbl|public.user_pass",
+        "n|sch|public",
+        "n|col|public.user_pass.user_id",
+        "n|col|public.user_pass.pass_type"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_quest",
+        "user_quest_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.user_quest_user_idx",
+        "n|idx|public.user_quest_user_idx",
+        "e|idx|public.user_quest_user_idx",
+        "n|rel|public.user_quest_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_quest",
+        "n|sch|public",
+        "n|col|public.user_quest.user_id",
+        "n|col|public.user_quest.idx"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "account"
+      ],
+      "writes": [
+        "s|fk|public.account.account_user_id_users_id_fkey",
+        "n|fk|public.account.account_user_id_users_id_fkey",
+        "e|fk|public.account.account_user_id_users_id_fkey",
+        "n|con|public.account.account_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.account",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.account.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "items"
+      ],
+      "writes": [
+        "s|fk|public.items.items_user_id_users_id_fkey",
+        "n|fk|public.items.items_user_id_users_id_fkey",
+        "e|fk|public.items.items_user_id_users_id_fkey",
+        "n|con|public.items.items_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.items",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.items.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "session"
+      ],
+      "writes": [
+        "s|fk|public.session.session_user_id_users_id_fkey",
+        "n|fk|public.session.session_user_id_users_id_fkey",
+        "e|fk|public.session.session_user_id_users_id_fkey",
+        "n|con|public.session.session_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.session",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.session.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_pass"
+      ],
+      "writes": [
+        "s|fk|public.user_pass.user_pass_user_id_users_id_fkey",
+        "n|fk|public.user_pass.user_pass_user_id_users_id_fkey",
+        "e|fk|public.user_pass.user_pass_user_id_users_id_fkey",
+        "n|con|public.user_pass.user_pass_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.user_pass",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.user_pass.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_quest"
+      ],
+      "writes": [
+        "s|fk|public.user_quest.user_quest_user_id_users_id_fkey",
+        "n|fk|public.user_quest.user_quest_user_id_users_id_fkey",
+        "e|fk|public.user_quest.user_quest_user_id_users_id_fkey",
+        "n|con|public.user_quest.user_quest_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.user_quest",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.user_quest.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
   "ddl": [
     {
+      "schema": "public",
+      "name": "account",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "bans",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "items",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "match_data",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "player_ips",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "server_settings",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "session",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "user_pass",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "user_quest",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "users",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "verification",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "public",
+      "name": "ban_kind",
       "values": [
         "ip",
         "account"
       ],
-      "name": "ban_kind",
-      "entityType": "enums",
-      "schema": "public"
+      "entityType": "enums"
     },
     {
-      "isRlsEnabled": false,
-      "name": "account",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "bans",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "items",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "match_data",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "player_ips",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "server_settings",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "session",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "user_pass",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "user_quest",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "users",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "verification",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "account",
       "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -102,12 +795,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "account",
       "name": "account_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -115,12 +808,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "account",
       "name": "provider_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -128,25 +821,25 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "account",
       "name": "user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
-    },
-    {
       "type": "text",
       "typeSchema": null,
-      "notNull": false,
+      "notNull": true,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "account",
       "name": "access_token",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -154,12 +847,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "account",
       "name": "refresh_token",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -167,25 +860,25 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "account",
       "name": "id_token",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
-    },
-    {
-      "type": "timestamp with time zone",
+      "type": "text",
       "typeSchema": null,
       "notNull": false,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "account",
       "name": "access_token_expires_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
-    },
-    {
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": false,
@@ -193,25 +886,25 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "account",
       "name": "refresh_token_expires_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
-    },
-    {
-      "type": "text",
+      "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": false,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "account",
       "name": "scope",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -219,25 +912,25 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "account",
       "name": "password",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
-    },
-    {
-      "type": "timestamp with time zone",
+      "type": "text",
       "typeSchema": null,
-      "notNull": true,
+      "notNull": false,
       "dimensions": 0,
-      "default": "now()",
+      "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "account",
       "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
-    },
-    {
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -245,12 +938,25 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "account"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "account",
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "bans",
+      "name": "id",
       "type": "serial",
       "typeSchema": null,
       "notNull": true,
@@ -258,12 +964,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "bans"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "bans",
+      "name": "kind",
       "type": "ban_kind",
       "typeSchema": "public",
       "notNull": true,
@@ -271,25 +977,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "kind",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "bans"
+      "entityType": "columns"
     },
     {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "bans",
       "name": "target",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "bans"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -297,12 +990,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "bans",
       "name": "reason",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "bans"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -310,12 +1003,25 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "banned_by",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "bans"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "bans",
+      "name": "banned_by",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "bans",
+      "name": "created_at",
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -323,25 +1029,12 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "bans"
+      "entityType": "columns"
     },
     {
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "bans",
       "name": "expires_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "bans"
-    },
-    {
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": false,
@@ -349,12 +1042,25 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "revoked_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "bans"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "bans",
+      "name": "revoked_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "bans",
+      "name": "revoked_by",
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -362,25 +1068,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "revoked_by",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "bans"
+      "entityType": "columns"
     },
     {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "items",
       "name": "user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "items"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -388,12 +1081,25 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "type",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "items"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "items",
+      "name": "type",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "items",
+      "name": "time_acquired",
       "type": "bigint",
       "typeSchema": null,
       "notNull": true,
@@ -401,12 +1107,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "time_acquired",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "items"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "items",
+      "name": "source",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -414,12 +1120,12 @@
       "default": "'unlock_new_account'",
       "generated": null,
       "identity": null,
-      "name": "source",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "items"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "items",
+      "name": "status",
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -427,12 +1133,12 @@
       "default": "0",
       "generated": null,
       "identity": null,
-      "name": "status",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "items"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "match_data",
+      "name": "user_id",
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -440,12 +1146,12 @@
       "default": "''",
       "generated": null,
       "identity": null,
-      "name": "user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "match_data",
+      "name": "user_banned",
       "type": "boolean",
       "typeSchema": null,
       "notNull": false,
@@ -453,12 +1159,12 @@
       "default": "false",
       "generated": null,
       "identity": null,
-      "name": "user_banned",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "match_data",
+      "name": "created_at",
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -466,12 +1172,12 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "match_data",
+      "name": "region",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -479,12 +1185,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "region",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "match_data",
+      "name": "map_id",
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -492,12 +1198,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "map_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "match_data",
+      "name": "game_id",
       "type": "uuid",
       "typeSchema": null,
       "notNull": true,
@@ -505,12 +1211,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "game_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "match_data",
+      "name": "map_seed",
       "type": "bigint",
       "typeSchema": null,
       "notNull": true,
@@ -518,12 +1224,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "map_seed",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "match_data",
+      "name": "username",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -531,25 +1237,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "username",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
+      "entityType": "columns"
     },
     {
-      "type": "integer",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "match_data",
       "name": "player_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
-    },
-    {
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -557,12 +1250,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "match_data",
       "name": "team_mode",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
-    },
-    {
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -570,12 +1263,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "match_data",
       "name": "team_count",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
-    },
-    {
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -583,12 +1276,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "match_data",
       "name": "team_total",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
-    },
-    {
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -596,12 +1289,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "match_data",
       "name": "team_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
-    },
-    {
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -609,12 +1302,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "match_data",
       "name": "time_alive",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
-    },
-    {
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -622,12 +1315,25 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "rank",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "match_data",
+      "name": "rank",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "match_data",
+      "name": "died",
       "type": "boolean",
       "typeSchema": null,
       "notNull": true,
@@ -635,12 +1341,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "died",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "match_data",
+      "name": "kills",
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -648,12 +1354,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "kills",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "match_data",
+      "name": "team_kills",
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -661,25 +1367,12 @@
       "default": "0",
       "generated": null,
       "identity": null,
-      "name": "team_kills",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
+      "entityType": "columns"
     },
     {
-      "type": "integer",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "match_data",
       "name": "damage_dealt",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
-    },
-    {
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -687,12 +1380,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "match_data",
       "name": "damage_taken",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
-    },
-    {
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -700,12 +1393,25 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "killer_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "match_data",
+      "name": "killer_id",
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "match_data",
+      "name": "killed_ids",
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -713,12 +1419,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "killed_ids",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "match_data",
+      "name": "role",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -726,12 +1432,12 @@
       "default": "''",
       "generated": null,
       "identity": null,
-      "name": "role",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "match_data"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "player_ips",
+      "name": "game_id",
       "type": "uuid",
       "typeSchema": null,
       "notNull": true,
@@ -739,12 +1445,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "game_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "player_ips"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "player_ips",
+      "name": "player_id",
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -752,12 +1458,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "player_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "player_ips"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "player_ips",
+      "name": "created_at",
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -765,12 +1471,12 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "player_ips"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "player_ips",
+      "name": "user_id",
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -778,25 +1484,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "player_ips"
+      "entityType": "columns"
     },
     {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "player_ips",
       "name": "username",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "player_ips"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -804,25 +1497,25 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "player_ips",
       "name": "region",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "player_ips"
-    },
-    {
-      "type": "integer",
+      "type": "text",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "player_ips",
       "name": "map_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "player_ips"
-    },
-    {
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -830,25 +1523,25 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "player_ips",
       "name": "team_mode",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "player_ips"
-    },
-    {
-      "type": "text",
+      "type": "integer",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "player_ips",
       "name": "ip",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "player_ips"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -856,12 +1549,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "player_ips",
       "name": "ip_hash",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "player_ips"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -869,12 +1562,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "player_ips",
       "name": "find_game_ip",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "player_ips"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -882,12 +1575,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "player_ips",
       "name": "find_game_ip_hash",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "player_ips"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -895,12 +1588,25 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "key",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "server_settings"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "server_settings",
+      "name": "key",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "server_settings",
+      "name": "value",
       "type": "jsonb",
       "typeSchema": null,
       "notNull": true,
@@ -908,12 +1614,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "value",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "server_settings"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "server_settings",
+      "name": "updated_at",
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -921,25 +1627,12 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "server_settings"
+      "entityType": "columns"
     },
     {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "session",
       "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "session"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -947,12 +1640,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "session",
       "name": "token",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "session"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -960,38 +1653,38 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "session"
+      "entityType": "columns"
     },
     {
-      "type": "timestamp with time zone",
+      "schema": "public",
+      "table": "session",
+      "name": "user_id",
+      "type": "text",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "session",
       "name": "expires_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "session"
-    },
-    {
-      "type": "text",
+      "type": "timestamp with time zone",
       "typeSchema": null,
-      "notNull": false,
+      "notNull": true,
       "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "session",
       "name": "ip_address",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "session"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -999,25 +1692,25 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "session",
       "name": "user_agent",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "session"
-    },
-    {
-      "type": "timestamp with time zone",
+      "type": "text",
       "typeSchema": null,
-      "notNull": true,
+      "notNull": false,
       "dimensions": 0,
-      "default": "now()",
+      "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "session",
       "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "session"
-    },
-    {
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -1025,12 +1718,25 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "session"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "session",
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "user_pass",
+      "name": "user_id",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -1038,12 +1744,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_pass"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "user_pass",
+      "name": "pass_type",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -1051,12 +1757,12 @@
       "default": "'pass_survivr1'",
       "generated": null,
       "identity": null,
-      "name": "pass_type",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_pass"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "user_pass",
+      "name": "total_xp",
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -1064,12 +1770,12 @@
       "default": "0",
       "generated": null,
       "identity": null,
-      "name": "total_xp",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_pass"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "user_pass",
+      "name": "unlocks",
       "type": "json",
       "typeSchema": null,
       "notNull": true,
@@ -1077,12 +1783,12 @@
       "default": "'{}'",
       "generated": null,
       "identity": null,
-      "name": "unlocks",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_pass"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "user_pass",
+      "name": "new_items",
       "type": "boolean",
       "typeSchema": null,
       "notNull": true,
@@ -1090,25 +1796,12 @@
       "default": "false",
       "generated": null,
       "identity": null,
-      "name": "new_items",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_pass"
+      "entityType": "columns"
     },
     {
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "user_pass",
       "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_pass"
-    },
-    {
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -1116,12 +1809,25 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_pass"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "user_pass",
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "user_quest",
+      "name": "id",
       "type": "serial",
       "typeSchema": null,
       "notNull": true,
@@ -1129,12 +1835,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_quest"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "user_quest",
+      "name": "user_id",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -1142,12 +1848,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_quest"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "user_quest",
+      "name": "idx",
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -1155,12 +1861,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "idx",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_quest"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "user_quest",
+      "name": "quest_type",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -1168,12 +1874,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "quest_type",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_quest"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "user_quest",
+      "name": "progress",
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -1181,12 +1887,12 @@
       "default": "0",
       "generated": null,
       "identity": null,
-      "name": "progress",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_quest"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "user_quest",
+      "name": "target",
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -1194,25 +1900,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "target",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_quest"
+      "entityType": "columns"
     },
     {
-      "type": "boolean",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "false",
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "user_quest",
       "name": "complete",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_quest"
-    },
-    {
       "type": "boolean",
       "typeSchema": null,
       "notNull": true,
@@ -1220,64 +1913,12 @@
       "default": "false",
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "user_quest",
       "name": "rerolled",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_quest"
-    },
-    {
-      "type": "bigint",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "time_acquired",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_quest"
-    },
-    {
-      "type": "bigint",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "next_refresh_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "user_quest"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "users"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "email",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "users"
-    },
-    {
       "type": "boolean",
       "typeSchema": null,
       "notNull": true,
@@ -1285,12 +1926,77 @@
       "default": "false",
       "generated": null,
       "identity": null,
-      "name": "email_verified",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "users"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "user_quest",
+      "name": "time_acquired",
+      "type": "bigint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "user_quest",
+      "name": "next_refresh_at",
+      "type": "bigint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "users",
+      "name": "id",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "users",
+      "name": "email",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "users",
+      "name": "email_verified",
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "false",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "users",
+      "name": "image",
       "type": "text",
       "typeSchema": null,
       "notNull": false,
@@ -1298,25 +2004,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "image",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "users"
+      "entityType": "columns"
     },
     {
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "users",
       "name": "user_created",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "users"
-    },
-    {
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -1324,12 +2017,25 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "users"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "users",
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "users",
+      "name": "slug",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -1337,12 +2043,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "slug",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "users"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "users",
+      "name": "banned",
       "type": "boolean",
       "typeSchema": null,
       "notNull": true,
@@ -1350,12 +2056,12 @@
       "default": "false",
       "generated": null,
       "identity": null,
-      "name": "banned",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "users"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "users",
+      "name": "username",
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -1363,12 +2069,12 @@
       "default": "''",
       "generated": null,
       "identity": null,
-      "name": "username",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "users"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "users",
+      "name": "username_set",
       "type": "boolean",
       "typeSchema": null,
       "notNull": true,
@@ -1376,12 +2082,12 @@
       "default": "false",
       "generated": null,
       "identity": null,
-      "name": "username_set",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "users"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "users",
+      "name": "last_username_change_time",
       "type": "timestamp",
       "typeSchema": null,
       "notNull": false,
@@ -1389,12 +2095,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "last_username_change_time",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "users"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "users",
+      "name": "loadout",
       "type": "json",
       "typeSchema": null,
       "notNull": true,
@@ -1402,25 +2108,12 @@
       "default": "'{\"outfit\":\"outfitBase\",\"melee\":\"fists\",\"heal\":\"heal_basic\",\"boost\":\"boost_basic\",\"player_icon\":\"\",\"crosshair\":{\"type\":\"crosshair_default\",\"color\":16777215,\"size\":\"1.00\",\"stroke\":\"0.00\"},\"emotes\":[\"emote_happyface\",\"emote_thumbsup\",\"emote_surviv\",\"emote_sadface\",\"\",\"\"]}'",
       "generated": null,
       "identity": null,
-      "name": "loadout",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "users"
+      "entityType": "columns"
     },
     {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "verification",
       "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "verification"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -1428,12 +2121,12 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "verification",
       "name": "identifier",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "verification"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -1441,12 +2134,25 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "value",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "verification"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "verification",
+      "name": "value",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "verification",
+      "name": "expires_at",
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -1454,25 +2160,12 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "expires_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "verification"
+      "entityType": "columns"
     },
     {
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
+      "schema": "public",
+      "table": "verification",
       "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "verification"
-    },
-    {
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -1480,12 +2173,25 @@
       "default": "now()",
       "generated": null,
       "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "verification"
+      "entityType": "columns"
     },
     {
+      "schema": "public",
+      "table": "verification",
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "account",
+      "name": "account_provider_account_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -1507,13 +2213,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "account_provider_account_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "account"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "account",
+      "name": "account_user_id_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -1528,13 +2233,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "account_user_id_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "account"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "bans",
+      "name": "bans_unrevoked_target_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -1556,13 +2260,12 @@
       "where": "\"revoked_at\" is null",
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "bans_unrevoked_target_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "bans"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "items",
+      "name": "uq_items_user_type",
       "nameExplicit": true,
       "columns": [
         {
@@ -1584,13 +2287,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "uq_items_user_type",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "items"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "match_data",
+      "name": "idx_match_data_user_stats",
       "nameExplicit": true,
       "columns": [
         {
@@ -1640,13 +2342,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "idx_match_data_user_stats",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "match_data"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "match_data",
+      "name": "idx_game_id",
       "nameExplicit": true,
       "columns": [
         {
@@ -1661,13 +2362,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "idx_game_id",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "match_data"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "match_data",
+      "name": "idx_user_id",
       "nameExplicit": true,
       "columns": [
         {
@@ -1682,13 +2382,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "idx_user_id",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "match_data"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "match_data",
+      "name": "idx_match_data_team_query",
       "nameExplicit": true,
       "columns": [
         {
@@ -1745,13 +2444,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "idx_match_data_team_query",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "match_data"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "player_ips",
+      "name": "player_ips_username_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -1773,13 +2471,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "player_ips_username_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "player_ips"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "player_ips",
+      "name": "player_ips_user_id_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -1794,13 +2491,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "player_ips_user_id_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "player_ips"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "player_ips",
+      "name": "player_ips_ip_hash_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -1815,13 +2511,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "player_ips_ip_hash_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "player_ips"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "player_ips",
+      "name": "player_ips_find_game_ip_hash_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -1836,13 +2531,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "player_ips_find_game_ip_hash_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "player_ips"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "player_ips",
+      "name": "player_ips_created_at_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -1857,13 +2551,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "player_ips_created_at_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "player_ips"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "session",
+      "name": "session_user_id_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -1878,13 +2571,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "session_user_id_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "session"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "session",
+      "name": "session_expires_at_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -1899,13 +2591,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "session_expires_at_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "session"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "user_pass",
+      "name": "user_pass_user_type",
       "nameExplicit": true,
       "columns": [
         {
@@ -1927,13 +2618,12 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "user_pass_user_type",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "user_pass"
+      "entityType": "indexes"
     },
     {
+      "schema": "public",
+      "table": "user_quest",
+      "name": "user_quest_user_idx",
       "nameExplicit": true,
       "columns": [
         {
@@ -1955,222 +2645,217 @@
       "where": null,
       "with": "",
       "method": "btree",
-      "concurrently": false,
-      "name": "user_quest_user_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "user_quest"
+      "entityType": "indexes"
     },
     {
-      "nameExplicit": false,
-      "columns": [
-        "user_id"
-      ],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "CASCADE",
-      "onDelete": "CASCADE",
-      "name": "account_user_id_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "account"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "user_id"
-      ],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "CASCADE",
-      "onDelete": "CASCADE",
-      "name": "items_user_id_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "items"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "user_id"
-      ],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "CASCADE",
-      "onDelete": "CASCADE",
-      "name": "session_user_id_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "session"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "user_id"
-      ],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "CASCADE",
-      "onDelete": "CASCADE",
-      "name": "user_pass_user_id_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "user_pass"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "user_id"
-      ],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "CASCADE",
-      "onDelete": "CASCADE",
-      "name": "user_quest_user_id_users_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "user_quest"
-    },
-    {
-      "columns": [
-        "game_id",
-        "player_id"
-      ],
-      "nameExplicit": false,
-      "name": "match_data_pkey",
-      "entityType": "pks",
-      "schema": "public",
-      "table": "match_data"
-    },
-    {
-      "columns": [
-        "game_id",
-        "player_id"
-      ],
-      "nameExplicit": false,
-      "name": "player_ips_pkey",
-      "entityType": "pks",
-      "schema": "public",
-      "table": "player_ips"
-    },
-    {
-      "columns": [
-        "id"
-      ],
-      "nameExplicit": false,
-      "name": "account_pkey",
       "schema": "public",
       "table": "account",
+      "name": "account_user_id_users_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "user_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "CASCADE",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "items",
+      "name": "items_user_id_users_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "user_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "CASCADE",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "session",
+      "name": "session_user_id_users_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "user_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "CASCADE",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "user_pass",
+      "name": "user_pass_user_id_users_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "user_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "CASCADE",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "user_quest",
+      "name": "user_quest_user_id_users_id_fkey",
+      "nameExplicit": false,
+      "columns": [
+        "user_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "CASCADE",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "match_data",
+      "name": "match_data_pkey",
+      "columns": [
+        "game_id",
+        "player_id"
+      ],
+      "nameExplicit": false,
       "entityType": "pks"
     },
     {
+      "schema": "public",
+      "table": "player_ips",
+      "name": "player_ips_pkey",
+      "columns": [
+        "game_id",
+        "player_id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "account",
+      "name": "account_pkey",
       "columns": [
         "id"
       ],
       "nameExplicit": false,
-      "name": "bans_pkey",
-      "schema": "public",
-      "table": "bans",
       "entityType": "pks"
     },
     {
+      "schema": "public",
+      "table": "bans",
+      "name": "bans_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "server_settings",
+      "name": "server_settings_pkey",
       "columns": [
         "key"
       ],
       "nameExplicit": false,
-      "name": "server_settings_pkey",
-      "schema": "public",
-      "table": "server_settings",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
-      "nameExplicit": false,
-      "name": "session_pkey",
       "schema": "public",
       "table": "session",
-      "entityType": "pks"
-    },
-    {
+      "name": "session_pkey",
       "columns": [
         "id"
       ],
       "nameExplicit": false,
-      "name": "user_quest_pkey",
+      "entityType": "pks"
+    },
+    {
       "schema": "public",
       "table": "user_quest",
-      "entityType": "pks"
-    },
-    {
+      "name": "user_quest_pkey",
       "columns": [
         "id"
       ],
       "nameExplicit": false,
-      "name": "users_pkey",
+      "entityType": "pks"
+    },
+    {
       "schema": "public",
       "table": "users",
-      "entityType": "pks"
-    },
-    {
+      "name": "users_pkey",
       "columns": [
         "id"
       ],
       "nameExplicit": false,
-      "name": "verification_pkey",
-      "schema": "public",
-      "table": "verification",
       "entityType": "pks"
     },
     {
+      "schema": "public",
+      "table": "verification",
+      "name": "verification_pkey",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "public",
+      "table": "session",
+      "name": "session_token_key",
       "nameExplicit": false,
       "columns": [
         "token"
       ],
       "nullsNotDistinct": false,
-      "name": "session_token_key",
-      "schema": "public",
-      "table": "session",
       "entityType": "uniques"
     },
     {
+      "schema": "public",
+      "table": "users",
+      "name": "users_email_key",
       "nameExplicit": false,
       "columns": [
         "email"
       ],
       "nullsNotDistinct": false,
-      "name": "users_email_key",
-      "schema": "public",
-      "table": "users",
       "entityType": "uniques"
     },
     {
+      "schema": "public",
+      "table": "users",
+      "name": "users_slug_key",
       "nameExplicit": false,
       "columns": [
         "slug"
       ],
       "nullsNotDistinct": false,
-      "name": "users_slug_key",
-      "schema": "public",
-      "table": "users",
       "entityType": "uniques"
     }
-  ],
-  "renames": []
+  ]
 }

@@ -20,6 +20,7 @@ import { validateUserName } from "@survev/shared/utils/badWords.ts";
 import { util } from "@survev/shared/utils/util.ts";
 import { Result } from "better-result";
 import { and, eq } from "drizzle-orm";
+import { EmptyFilter } from "drizzle-orm/relations";
 import { Elysia } from "elysia";
 import { z } from "zod";
 import { db } from "../db/index.ts";
@@ -200,7 +201,7 @@ const moderationRoutes = new Elysia({ prefix: "/moderation" })
                     db.query.playerIps.findMany({
                         where: {
                             ...(use_account_slug ? { user: { slug: name } } : { username: name }),
-                            ...(game_id && { gameId: game_id }),
+                            gameId: game_id || EmptyFilter,
                         },
                         columns: {
                             ipHash: true,
@@ -261,7 +262,7 @@ const moderationRoutes = new Elysia({ prefix: "/moderation" })
             const res = await query(() =>
                 db.update(matchData).set({ username: new_name }).where(eq(matchData.username, current_name))
             );
-            return respond(res.map((res) => ({ message: `Updated ${res.count} rows` })));
+            return respond(res.map((res) => ({ message: `Updated ${res.rowCount} rows` })));
         },
     )
     .post("/set_account_name", { body: zSetAccountNameParams }, async ({ body }) => {
@@ -280,7 +281,7 @@ const moderationRoutes = new Elysia({ prefix: "/moderation" })
                         .set({ username: sanitized.validName, slug: sanitizeSlug(sanitized.validName) })
                         .where(eq(users.slug, current_slug))
                 ));
-                if (!res.count) {
+                if (!res.rowCount) {
                     return Result.err(new NotFound({ message: "User not found" }));
                 }
 
@@ -297,7 +298,7 @@ const moderationRoutes = new Elysia({ prefix: "/moderation" })
         },
         async ({ body: { gameId } }) => {
             const res = await query(() => db.delete(matchData).where(eq(matchData.gameId, gameId)));
-            return respond(res.map((res) => ({ message: `Deleted ${res.count} rows` })));
+            return respond(res.map((res) => ({ message: `Deleted ${res.rowCount} rows` })));
         },
     )
     .post(
@@ -365,7 +366,7 @@ const moderationRoutes = new Elysia({ prefix: "/moderation" })
                         .set({ userId: null })
                         .where(and(eq(matchData.userId, user.id), eq(matchData.gameId, game_id)))
                 ));
-                if (!res.count) {
+                if (!res.rowCount) {
                     return Result.err(new NotFound({ message: `User ${slug} was not found on game ${game_id}` }));
                 }
 
@@ -385,7 +386,7 @@ const moderationRoutes = new Elysia({ prefix: "/moderation" })
                 );
 
                 return Result.ok({
-                    message: `Successfully reset stats for ${slug} (${res.count} games affected).`,
+                    message: `Successfully reset stats for ${slug} (${res.rowCount} games affected).`,
                 });
             }),
         );

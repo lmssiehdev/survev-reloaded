@@ -26,9 +26,8 @@
     "@takumi-rs/core": "2.18.1",
     "better-auth": "^1.7.8",
     "better-result": "^3.0.1",
-    "drizzle-orm": "1.0.0-rc.4",
+    "drizzle-orm": "1.0.0-rc.6",
     "elysia": "2.0.0-rc.0",
-    "postgres": "^3.4.9",
     "react": "19",
     "slugify": "^1.6.9",
     "takumi-js": "2.18.1",
@@ -37,6 +36,6 @@
   "devDependencies": {
     "@types/bun": "^1.4.3",
     "@types/react": "19",
-    "drizzle-kit": "1.0.0-rc.4"
+    "drizzle-kit": "1.0.0-rc.6"
   }
 }
