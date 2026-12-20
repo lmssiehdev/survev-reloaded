@@ -28,17 +28,17 @@ import {
 import * as net from "@survev/shared/net/net.ts";
 import { ObjectType } from "@survev/shared/net/objectSerializeFns.ts";
 import { validateUserName } from "@survev/shared/utils/badWords.ts";
-import { type Circle, coldet, type Collider } from "@survev/shared/utils/coldet.ts";
+import { type Circle, coldet } from "@survev/shared/utils/coldet.ts";
 import { collider } from "@survev/shared/utils/collider.ts";
 import { math } from "@survev/shared/utils/math.ts";
 import { assert, util } from "@survev/shared/utils/util.ts";
 import { v2, type Vec2 } from "@survev/shared/utils/v2.ts";
 import { Client } from "../client.ts";
 import type { Game, JoinTokenData } from "../game.ts";
-import { CircleQuery } from "../grid.ts";
 import { Group, Team } from "../group.ts";
 import { IDAllocator } from "../IDAllocator.ts";
 import { InventoryManager } from "../inventoryManager.ts";
+import { PlayerMovement } from "../playerMovement.ts";
 import { QuestManager } from "../questManager.ts";
 import { NoOpSocket } from "../socket.ts";
 import { WeaponManager } from "../weaponManager.ts";
@@ -69,11 +69,6 @@ interface Emote {
 
 type FabricateThrowable = keyof typeof PerkProperties["fabricate"]["weights"];
 
-// Scratch objects for Player.update movement, reused every call. Safe because movement never
-// re-enters itself; SCRATCH_MOVE_IN_USE catches that in dev builds.
-const SCRATCH_MOVE_NEARBY: GameObject[] = [];
-const SCRATCH_MOVE_COLLIDING: Collider[] = [];
-let SCRATCH_MOVE_IN_USE = false;
 const ZERO = v2.create(0, 0);
 
 const boostHeals: Array<{ maxBoost: number; heal: number }> = [];
@@ -607,10 +602,7 @@ export class Player extends BaseGameObject {
     // direction received from the last inputMsg
     dirNew = v2.create(1, 0);
 
-    private readonly movementQuery = new CircleQuery();
-    private readonly nearbyObstacles: Obstacle[] = [];
-    private readonly clearance = collider.createAabb(v2.create(0), v2.create(0));
-    private readonly nearbyRegions: GameObject[] = [];
+    private readonly movement = new PlayerMovement();
 
     posOld = v2.create(0, 0);
 
@@ -1982,62 +1974,7 @@ export class Player extends BaseGameObject {
         v2.set(this.moveVel, movement);
         v2.scaleInPlace(this.moveVel, this.speed);
 
-        const speedToAdd = (this.speed / steps) * dt;
-
-        /* STRIP_FROM_PROD_SERVER:START */
-        assert(!SCRATCH_MOVE_IN_USE, "Player movement re-entered its scratch objects");
-        SCRATCH_MOVE_IN_USE = true;
-        /* STRIP_FROM_PROD_SERVER:END */
-
-        const radius = GameConfig.player.maxVisualRadius * this.scale + this.speed * dt;
-        const objs = this.nearbyRegions;
-        const obstacles = this.nearbyObstacles;
-        if (this.game.grid.refreshCircle(this.pos, radius, this.movementQuery, SCRATCH_MOVE_NEARBY)) {
-            this.refreshMovementCandidates(SCRATCH_MOVE_NEARBY);
-        }
-
-        // The movement vector has length at most one. A circle expanded by the full
-        // travel distance (plus rounding slack) covers every step until the first hit.
-        // Keep all candidates in order: resolving a hit can push us outside that circle.
-        const colliding = SCRATCH_MOVE_COLLIDING;
-        const rad = this.rad;
-        const reach = rad + this.speed * dt + 0.001;
-        const { min, max } = this.clearance;
-        const clear = this.pos.x - reach > min.x && this.pos.x + reach < max.x
-            && this.pos.y - reach > min.y && this.pos.y + reach < max.y;
-        let mayCollide = steps === 1; // a single step is cheaper to check directly
-        const obstacleCount = clear || this.debug.noClip ? 0 : obstacles.length;
-        for (let j = 0; j < obstacleCount; j++) {
-            const obj = obstacles[j];
-            if (!obj.collidable) continue;
-            if (obj.dead) continue;
-            if (!util.sameLayer(obj.layer, this.layer)) continue;
-            if (obj.isTree && hasTreeClimbing) continue;
-            const col = obj.collider;
-            colliding.push(col);
-            if (!mayCollide) {
-                mayCollide = col.type === collider.Type.Circle
-                    ? coldet.testCircleCircle(this.pos, reach, col.pos, col.rad)
-                    : coldet.testCircleAabb(this.pos, reach, col.min, col.max);
-            }
-        }
-
-        const count = mayCollide ? colliding.length : 0;
-        for (let i = 0; i < steps; i++) {
-            v2.addScaledInPlace(this.pos, movement, speedToAdd);
-
-            for (let j = 0; j < count; j++) {
-                const collision = collider.intersectCircle(colliding[j], this.pos, rad);
-                if (collision) {
-                    v2.addScaledInPlace(this.pos, collision.dir, collision.pen + 0.001);
-                }
-            }
-        }
-        if (colliding.length) colliding.length = 0;
-
-        /* STRIP_FROM_PROD_SERVER:START */
-        SCRATCH_MOVE_IN_USE = false;
-        /* STRIP_FROM_PROD_SERVER:END */
+        const objs = this.movement.move(this, movement, steps, dt, hasTreeClimbing);
 
         this.mapIndicator?.updatePosition(this.pos);
 
@@ -2385,53 +2322,6 @@ export class Player extends BaseGameObject {
         if (this.shotSlowdownTimer <= 0) {
             this.shotSlowdownTimer = 0;
         }
-    }
-
-    // A movement query covers the same ordered candidates until its cells or their
-    // contents change. Grid also invalidates it when a collider changes in place.
-    private refreshMovementCandidates(candidates: GameObject[]) {
-        const obstacles = this.nearbyObstacles;
-        const objs = this.nearbyRegions;
-        const { min, max } = this.clearance;
-        min.x = min.y = -Infinity;
-        max.x = max.y = Infinity;
-        obstacles.length = 0;
-        objs.length = 0;
-        for (let i = 0; i < candidates.length; i++) {
-            const obj = candidates[i];
-            if (obj.__type === ObjectType.Obstacle) {
-                obstacles.push(obj);
-                this.limitClearance(obj.collider);
-                if (obj.isDoor) objs.push(obj);
-            } else if (
-                obj.__type === ObjectType.Building || obj.__type === ObjectType.Structure
-                || obj.__type === ObjectType.Smoke
-            ) {
-                objs.push(obj);
-            }
-        }
-    }
-
-    // Separate the player from the obstacle's bounding box along the axis with
-    // the largest gap. A sweep strictly inside all these limits cannot hit any
-    // candidate, even if its layer or collision flags change between ticks.
-    private limitClearance(col: Collider) {
-        const { x, y } = this.pos;
-        const { min, max } = this.clearance;
-        const circle = col.type === collider.Type.Circle;
-        const minX = circle ? col.pos.x - col.rad : col.min.x;
-        const maxX = circle ? col.pos.x + col.rad : col.max.x;
-        const minY = circle ? col.pos.y - col.rad : col.min.y;
-        const maxY = circle ? col.pos.y + col.rad : col.max.y;
-        const left = x - maxX;
-        const right = minX - x;
-        const below = y - maxY;
-        const above = minY - y;
-        const gap = Math.max(left, right, below, above);
-        if (gap === left) min.x = Math.max(min.x, maxX);
-        else if (gap === right) max.x = Math.min(max.x, minX);
-        else if (gap === below) min.y = Math.max(min.y, maxY);
-        else max.y = Math.min(max.y, minY);
     }
 
     moveObjUpdate(occupiedBuilding?: Building): void {

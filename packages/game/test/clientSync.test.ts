@@ -1,6 +1,7 @@
 import { TeamMode } from "@survev/shared/gameConfig.ts";
 import { MsgStream, MsgType, UpdateMsg } from "@survev/shared/net/net.ts";
 import { ObjectType } from "@survev/shared/net/objectSerializeFns.ts";
+import { v2 } from "@survev/shared/utils/v2.ts";
 import { expect, test } from "bun:test";
 import { createGame } from "./gameTestHelpers.ts";
 
@@ -44,4 +45,41 @@ test("client updates clear previous events and dirty flags without clearing shar
     game.netSync();
     expect([...player.client.msgStream.getBuffer()]).toEqual([MsgType.Update, 0, 0, 0, 0, 0, 0xcd]);
     expect(barn.players).toHaveLength(2);
+});
+
+test("switching spectator targets drops the old view without changing other clients", () => {
+    const game = createGame(TeamMode.Solo, "test_normal");
+    const a = game.playerBarn.addTestPlayer({ pos: v2.create(30, 30) });
+    const b = game.playerBarn.addTestPlayer({ pos: v2.create(130, 130) });
+    const view = a.client.visibility;
+    game.netSync();
+    expect(view.sees(a.__id)).toBeTrue();
+    expect(view.sees(b.__id)).toBeFalse();
+
+    a.client.spectating = b;
+    game.netSync();
+    expect(view.sees(a.__id)).toBeFalse();
+    expect(view.sees(b.__id)).toBeTrue();
+
+    a.client.spectating = undefined;
+    game.netSync();
+    expect(view.sees(a.__id)).toBeTrue();
+    expect(view.sees(b.__id)).toBeFalse();
+    expect(b.client.visibility.sees(b.__id)).toBeTrue();
+    expect(b.client.visibility.sees(a.__id)).toBeFalse();
+});
+
+test("repeated portrait inputs do not restart the camera rotation delay", () => {
+    const game = createGame(TeamMode.Solo, "test_normal");
+    const player = game.playerBarn.addTestPlayer({});
+    const view = player.client.visibility;
+    const { min, max } = view.bounds;
+    view.setPortrait(true);
+    view.update(0.25, player.zoom);
+    game.netSync();
+    expect(max.x - min.x).toBeGreaterThan(max.y - min.y);
+    view.setPortrait(true);
+    view.update(0.25, player.zoom);
+    game.netSync();
+    expect(max.x - min.x).toBeLessThan(max.y - min.y);
 });
