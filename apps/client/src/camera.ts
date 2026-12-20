@@ -24,6 +24,22 @@ export default class Camera {
     m_interpEnabled = true;
     m_localRotationEnabled = false;
     m_interpInterval = 0;
+    m_playerInterpInterval = 0;
+    private updatePeriod = 0.03;
+
+    m_recordUpdateInterval(interval: number, frameTime: number) {
+        this.m_interpInterval = interval;
+        // Limit the influence of a stall or a burst on the estimated server cadence.
+        const period = this.updatePeriod;
+        const sample = math.clamp(interval, period * 0.5, period * 1.5);
+        this.updatePeriod += (sample - period) / 8;
+
+        // Leave slow frames alone. Otherwise keep some room to catch up on early packets.
+        const minimum = this.updatePeriod * 0.8;
+        this.m_playerInterpInterval = frameTime >= minimum
+            ? interval
+            : math.clamp(interval, minimum, this.updatePeriod);
+    }
 
     m_z() {
         return this.m_ppu * this.m_zoom;

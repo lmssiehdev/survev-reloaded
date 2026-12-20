@@ -127,6 +127,7 @@ export class Game {
     pings!: number[];
     debugPingTime!: number;
     lastUpdateTime!: number;
+    private lastFrameTime = 0;
     updateIntervals!: number[];
 
     constructor(
@@ -430,6 +431,7 @@ export class Game {
         if (this.m_playing) {
             this.m_playingTicker += dt;
         }
+        this.lastFrameTime = dt;
         this.m_playerBarn.m_update(
             dt,
             this.m_activeId,
@@ -1104,7 +1106,7 @@ export class Game {
         }
         if (this.lastUpdateTime > 0) {
             const interval = now - this.lastUpdateTime;
-            this.m_camera.m_interpInterval = interval / 1000;
+            this.m_camera.m_recordUpdateInterval(interval / 1000, this.lastFrameTime);
             this.debugHUD.updateIntervalGraph.addEntry(interval);
             this.updateIntervals.push(interval);
         }
