@@ -1,19 +1,22 @@
 import { GameConfig, TeamMode } from "@survev/shared/gameConfig.ts";
-import { SpectateMsg } from "@survev/shared/net/net.ts";
+import { MsgStream, MsgType, SpectateMsg } from "@survev/shared/net/net.ts";
 import { SpectateAction } from "@survev/shared/net/spectateMsg.ts";
 import { v2 } from "@survev/shared/utils/v2.ts";
 import { expect, test } from "bun:test";
 import { createGame } from "./gameTestHelpers.ts";
 import "@survev/shared/test/testHelpers.ts";
 
-const specBegin = new SpectateMsg();
-specBegin.action = SpectateAction.Begin;
+function spectate(action: SpectateAction) {
+    const msg = new SpectateMsg();
+    msg.action = action;
+    const packet = new MsgStream(new ArrayBuffer(2));
+    packet.serializeMsg(MsgType.Spectate, msg);
+    return packet.arrayBuf;
+}
 
-const specNext = new SpectateMsg();
-specNext.action = SpectateAction.Next;
-
-const specPrev = new SpectateMsg();
-specPrev.action = SpectateAction.Prev;
+const specBegin = spectate(SpectateAction.Begin);
+const specNext = spectate(SpectateAction.Next);
+const specPrev = spectate(SpectateAction.Prev);
 
 const spectateDeathCooldown = 2;
 const spectateTeammateCooldown = 0.1;
@@ -34,7 +37,7 @@ test("Spectate killer", () => {
         amount: 999,
         dir: v2.randomUnit(),
     });
-    playerA.client.handleMsg(specBegin);
+    game.clientBarn.handleMsg(specBegin, playerA.client.socket);
     expect(playerA.client.spectating).toBeSamePlayer(playerB);
 
     playerB.damage({
@@ -74,10 +77,10 @@ test("Spectate killer of spectating", () => {
         amount: 999,
         dir: v2.randomUnit(),
     });
-    playerA.client.handleMsg(specBegin);
+    game.clientBarn.handleMsg(specBegin, playerA.client.socket);
     expect(playerA.client.spectating).toBeSamePlayer(playerB);
 
-    playerA.client.handleMsg(specNext);
+    game.clientBarn.handleMsg(specNext, playerA.client.socket);
     game.step(spectateSoloCooldown);
     expect(playerA.client.spectating).toBeSamePlayer(playerC);
 
@@ -118,27 +121,27 @@ test("Spectate solo", () => {
         amount: 999,
         dir: v2.randomUnit(),
     });
-    playerA.client.handleMsg(specBegin);
+    game.clientBarn.handleMsg(specBegin, playerA.client.socket);
     expect(playerA.client.spectating).toBeSamePlayer(playerB);
 
-    playerA.client.handleMsg(specNext);
+    game.clientBarn.handleMsg(specNext, playerA.client.socket);
     game.step(spectateSoloCooldown);
     expect(playerA.client.spectating).toBeSamePlayer(playerC);
 
-    playerA.client.handleMsg(specNext);
+    game.clientBarn.handleMsg(specNext, playerA.client.socket);
     game.step(spectateSoloCooldown);
     expect(playerA.client.spectating).toBeSamePlayer(playerD);
 
-    playerA.client.handleMsg(specNext);
+    game.clientBarn.handleMsg(specNext, playerA.client.socket);
     game.step(spectateSoloCooldown);
     expect(playerA.client.spectating).toBeSamePlayer(playerB);
 
-    playerA.client.handleMsg(specPrev);
+    game.clientBarn.handleMsg(specPrev, playerA.client.socket);
     game.step(spectateSoloCooldown);
     expect(playerA.client.spectating).toBeSamePlayer(playerD);
 
     // test the cooldown
-    playerA.client.handleMsg(specNext);
+    game.clientBarn.handleMsg(specNext, playerA.client.socket);
     game.step(0.4);
     expect(playerA.client.spectating).toBeSamePlayer(playerD);
     game.step(1);
@@ -155,11 +158,11 @@ test("Spectate solo", () => {
     // we stay spectating playerB until the 2 seconds timer is over or manually switching
     expect(playerA.client.spectating).toBeSamePlayer(playerB);
 
-    playerA.client.handleMsg(specNext);
+    game.clientBarn.handleMsg(specNext, playerA.client.socket);
     game.step(0.4);
     expect(playerA.client.spectating).toBeSamePlayer(playerC);
 
-    playerA.client.handleMsg(specPrev);
+    game.clientBarn.handleMsg(specPrev, playerA.client.socket);
     game.step(spectateSoloCooldown);
     // we shouldn't be able to go back to the playerB since they are dead
     expect(playerA.client.spectating).toBeSamePlayer(playerD);
@@ -186,18 +189,18 @@ test("Spectate teammates", () => {
     });
 
     // test wrap around
-    playerA.client.handleMsg(specBegin);
+    game.clientBarn.handleMsg(specBegin, playerA.client.socket);
     expect(playerA.client.spectating).toBeSamePlayer(playerB);
 
-    playerA.client.handleMsg(specNext);
+    game.clientBarn.handleMsg(specNext, playerA.client.socket);
     game.step(spectateTeammateCooldown);
     expect(playerA.client.spectating).toBeSamePlayer(playerC);
 
-    playerA.client.handleMsg(specPrev);
+    game.clientBarn.handleMsg(specPrev, playerA.client.socket);
     game.step(spectateTeammateCooldown);
     expect(playerA.client.spectating).toBeSamePlayer(playerB);
 
-    playerA.client.handleMsg(specPrev);
+    game.clientBarn.handleMsg(specPrev, playerA.client.socket);
     game.step(spectateTeammateCooldown);
     expect(playerA.client.spectating).toBeSamePlayer(playerD);
 
@@ -217,7 +220,7 @@ test("Spectate teammates", () => {
     game.step(spectateDeathCooldown);
     expect(playerA.client.spectating).toBeSamePlayer(playerD);
 
-    playerA.client.handleMsg(specBegin);
+    game.clientBarn.handleMsg(specBegin, playerA.client.socket);
     expect(playerA.client.spectating).toBeSamePlayer(playerE);
 });
 
@@ -245,22 +248,22 @@ test("Spectate faction teammates", () => {
         dir: v2.randomUnit(),
     });
 
-    playerA.client.handleMsg(specBegin);
+    game.clientBarn.handleMsg(specBegin, playerA.client.socket);
     expect(playerA.client.spectating).toBeSamePlayer(playerB);
 
-    playerA.client.handleMsg(specNext);
+    game.clientBarn.handleMsg(specNext, playerA.client.socket);
     game.step(spectateTeammateCooldown);
     expect(playerA.client.spectating).toBeSamePlayer(playerC);
 
-    playerA.client.handleMsg(specPrev);
+    game.clientBarn.handleMsg(specPrev, playerA.client.socket);
     game.step(spectateTeammateCooldown);
     expect(playerA.client.spectating).toBeSamePlayer(playerB);
 
-    playerA.client.handleMsg(specPrev);
+    game.clientBarn.handleMsg(specPrev, playerA.client.socket);
     game.step(spectateTeammateCooldown);
     expect(playerA.client.spectating).toBeSamePlayer(playerF);
 
-    playerA.client.handleMsg(specNext);
+    game.clientBarn.handleMsg(specNext, playerA.client.socket);
     game.step(spectateTeammateCooldown);
     expect(playerA.client.spectating).toBeSamePlayer(playerB);
 

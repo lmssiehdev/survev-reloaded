@@ -67,7 +67,7 @@ export class GameRunner {
             socket.close();
             return;
         }
-        this.game.clientBarn.handleMsg(data, socket);
+        this.game.clientBarn.handleMsg(data, socket, client);
     }
 
     socketClosed(socket: ClientSocket<Client>) {

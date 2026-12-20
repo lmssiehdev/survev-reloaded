@@ -81,3 +81,63 @@ test("multiple matching identifiers count once toward the five-client limit", ()
     }
     expect(game.clientBarn.clients).toHaveLength(5);
 });
+
+test("reused input decodes all flag combinations and clears optional fields", () => {
+    const decoded = new net.InputMsg();
+    for (let flags = 255; flags >= 0; flags--) {
+        const input = new net.InputMsg();
+        input.seq = flags;
+        input.moveLeft = !!(flags & 1);
+        input.moveRight = !!(flags & 2);
+        input.moveUp = !!(flags & 4);
+        input.moveDown = !!(flags & 8);
+        input.shootStart = !!(flags & 16);
+        input.shootHold = !!(flags & 32);
+        input.portrait = !!(flags & 64);
+        input.touchMoveActive = !!(flags & 128);
+        if (input.touchMoveActive) {
+            input.touchMoveDir = { x: 0, y: -1 };
+            input.touchMoveLen = 42;
+            input.inputs = [GameConfig.Input.Interact, GameConfig.Input.Cancel];
+            input.useItem = "bandage";
+        }
+        const wire = packet(net.MsgType.Input, input);
+        const stream = new net.BitStream(wire);
+        stream.readUint8();
+        decoded.deserialize(stream);
+        expect(packet(net.MsgType.Input, decoded)).toEqual(wire);
+        if (!input.touchMoveActive) {
+            expect(decoded.touchMoveDir).toEqual({ x: 1, y: 0 });
+            expect(decoded.touchMoveLen).toBe(255);
+        }
+    }
+});
+
+test("truncated input cannot partially update a joined player", () => {
+    const game = createGame(TeamMode.Solo, "test_normal", {
+        ...testOptions,
+        logger: { ...testOptions.logger, error() {} },
+    });
+    const player = game.playerBarn.addTestPlayer({});
+    const socket = player.client.socket;
+    const input = new net.InputMsg();
+    input.seq = 13;
+    input.moveLeft = true;
+    const data = packet(net.MsgType.Input, input);
+    game.clientBarn.handleMsg(data.slice(0, -1), socket);
+    expect(socket.closed()).toBeTrue();
+    expect(player.client.ack).toBe(0);
+    expect(player.moveLeft).toBeFalse();
+});
+
+test("gameplay exceptions are not treated as malformed packets", () => {
+    const game = createGame(TeamMode.Solo, "test_normal");
+    const player = game.playerBarn.addTestPlayer({});
+    const socket = player.client.socket;
+    player.handleInput = () => {
+        throw new Error("gameplay failure");
+    };
+    const data = packet(net.MsgType.Input, new net.InputMsg());
+    expect(() => game.clientBarn.handleMsg(data, socket)).toThrow("gameplay failure");
+    expect(socket.closed()).toBeFalse();
+});

@@ -1,3 +1,4 @@
+import { GameConfig } from "../gameConfig.ts";
 import { type AbstractMsg, type BitStream, Constants } from "./net.ts";
 
 export class JoinMsg implements AbstractMsg {
@@ -38,6 +39,8 @@ export class JoinMsg implements AbstractMsg {
 
     deserialize(s: BitStream) {
         this.protocol = s.readUint32();
+        // Older clients may have an incompatible body. Let the server report the version mismatch.
+        if (this.protocol !== GameConfig.protocolVersion) return;
         this.joinToken = s.readString();
 
         this.name = s.readString(Constants.PlayerNameMaxLen);

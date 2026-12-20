@@ -15,33 +15,43 @@ import type { Game, JoinTokenData, SpectateTokenData } from "./game.ts";
 import type { Player } from "./objects/player.ts";
 import type { ClientSocket } from "./socket.ts";
 
-const incomingMessages: Partial<Record<number, new() => net.AbstractMsg>> = {
-    [net.MsgType.Join]: net.JoinMsg,
-    [net.MsgType.Input]: net.InputMsg,
-    [net.MsgType.Emote]: net.EmoteMsg,
-    [net.MsgType.DropItem]: net.DropItemMsg,
-    [net.MsgType.Spectate]: net.SpectateMsg,
-    [net.MsgType.PerkModeRoleSelect]: net.PerkModeRoleSelectMsg,
-    [net.MsgType.Edit]: net.EditMsg,
-};
-
-function decodeMessage(buff: ArrayBuffer, allowEdit: boolean) {
-    const packet = new net.MsgStream(buff);
-    const type = packet.deserializeMsgType();
-    const Message = incomingMessages[type];
-    if (!Message || (type === net.MsgType.Edit && !allowEdit)) return;
-
-    const stream = packet.stream;
-    if (type === net.MsgType.Join) {
-        // Older clients may have a different layout after the version field.
-        const start = stream.index;
-        if (stream.readUint32() !== GameConfig.protocolVersion) return "invalid_protocol";
-        stream.index = start;
+function readPacket(stream: net.BitStream, msg: net.AbstractMsg, game: Game, socket: ClientSocket<Client>) {
+    try {
+        msg.deserialize(stream);
+        return true;
+    } catch (err) {
+        game.logger.error("ws.deserialize_failed", {
+            err,
+            buffer: [...new Uint8Array(stream.buffer.slice(0, 255))],
+        });
+        socket.close("invalid_packet");
+        return false;
     }
-    const msg = new Message();
-    msg.deserialize(stream);
-    return msg;
 }
+
+// Bind each decoder to its handler once. Gameplay errors must escape the packet parser.
+function route<T extends net.AbstractMsg>(create: (client: Client) => T, handle: (client: Client, msg: T) => void) {
+    return (client: Client, stream: net.BitStream) => {
+        const msg = create(client);
+        if (readPacket(stream, msg, client.game, client.socket)) handle(client, msg);
+    };
+}
+
+const packetHandlers: Partial<Record<number, (client: Client, stream: net.BitStream) => void>> = {
+    [net.MsgType.Input]: route(c => c.inputMsg, (c, msg) => {
+        c.visibility.setPortrait(msg.portrait);
+        c.ack = msg.seq;
+        c.player?.handleInput(msg);
+    }),
+    [net.MsgType.Spectate]: route(() => new net.SpectateMsg(), (c, msg) => c.handleSpectateMsg(msg)),
+    [net.MsgType.Emote]: route(() => new net.EmoteMsg(), (c, msg) => c.player?.emoteFromMsg(msg)),
+    [net.MsgType.DropItem]: route(() => new net.DropItemMsg(), (c, msg) => c.player?.dropItem(msg)),
+    [net.MsgType.PerkModeRoleSelect]: route(
+        () => new net.PerkModeRoleSelectMsg(),
+        (c, msg) => c.player?.roleSelect(msg.role),
+    ),
+    [net.MsgType.Edit]: route(() => new net.EditMsg(), (c, msg) => c.player?.processEditMsg(msg)),
+};
 
 export class ClientBarn {
     clients: Client[] = [];
@@ -128,38 +138,33 @@ export class ClientBarn {
         client.spectating = player;
     }
 
-    handleMsg(buff: ArrayBuffer, socket: ClientSocket<Client>) {
-        let msg: ReturnType<typeof decodeMessage>;
-        try {
-            msg = decodeMessage(buff, this.game.options.debug.allowEditMsg);
-        } catch (err) {
-            this.game.logger.error("ws.deserialize_failed", {
-                err,
-                // first bytes only, enough to identify the message
-                buffer: [...new Uint8Array(buff.slice(0, 255))],
-            });
-            socket.close("invalid_packet");
+    handleMsg(buff: ArrayBuffer, socket: ClientSocket<Client>, client = socket.getUserData()) {
+        if (!buff.byteLength) return;
+        const stream = new net.BitStream(buff);
+        const type = stream.readUint8();
+        if (type === net.MsgType.Join) {
+            const msg = new net.JoinMsg();
+            if (!readPacket(stream, msg, this.game, socket)) return;
+            if (msg.protocol !== GameConfig.protocolVersion) {
+                this.game.logger.warn("ws.packet_error", { error: "invalid_protocol" });
+                socket.close("invalid_protocol");
+            } else if (!client) {
+                this.join(socket, msg);
+            }
             return;
         }
 
-        if (!msg) return;
-        if (msg === "invalid_protocol") {
-            this.game.logger.warn("ws.packet_error", { error: msg });
-            socket.close(msg);
-            return;
-        }
-
-        const client = socket.getUserData();
-        if (client) {
-            if (!socket.closed()) client.handleMsg(msg);
-            return;
-        }
-        if (!(msg instanceof net.JoinMsg)) {
+        const handle = packetHandlers[type];
+        if (!handle || (type === net.MsgType.Edit && !this.game.options.debug.allowEditMsg)) return;
+        if (!client) {
             this.game.logger.warn("ws.no_client_no_join");
             socket.close("invalid_packet");
             return;
         }
+        if (!socket.closed()) handle(client, stream);
+    }
 
+    private join(socket: ClientSocket<Client>, msg: net.JoinMsg) {
         const token = this.game.joinTokens.get(msg.joinToken);
         if (!token || token.expiresAt < Date.now()) {
             this.game.logger.info("ws.join_token_invalid");
@@ -281,6 +286,8 @@ export class Client {
     private readonly updateMsg = new net.UpdateMsg();
     msgsToSend: Array<{ type: number; msg: net.Msg }> = [];
 
+    // Input is consumed synchronously. Never retain it beyond the current packet.
+    readonly inputMsg = new net.InputMsg();
     ack = 0;
 
     constructor(
@@ -609,24 +616,6 @@ export class Client {
         for (let i = 0; i < newAirstrikeZones.length; i++) {
             const zone = newAirstrikeZones[i];
             updateMsg.airstrikeZones.push(zone);
-        }
-    }
-
-    handleMsg(msg: net.AbstractMsg) {
-        if (msg instanceof net.InputMsg) {
-            this.visibility.setPortrait(msg.portrait);
-            this.ack = msg.seq;
-            this.player?.handleInput(msg);
-        } else if (msg instanceof net.SpectateMsg) {
-            this.handleSpectateMsg(msg);
-        } else if (msg instanceof net.EmoteMsg) {
-            this.player?.emoteFromMsg(msg);
-        } else if (msg instanceof net.DropItemMsg) {
-            this.player?.dropItem(msg);
-        } else if (msg instanceof net.PerkModeRoleSelectMsg) {
-            this.player?.roleSelect(msg.role);
-        } else if (msg instanceof net.EditMsg) {
-            this.player?.processEditMsg(msg);
         }
     }
 

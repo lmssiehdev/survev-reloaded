@@ -53,27 +53,29 @@ export class InputMsg implements AbstractMsg {
 
     deserialize(s: BitStream) {
         this.seq = s.readUint8();
-        this.moveLeft = s.readBoolean();
-        this.moveRight = s.readBoolean();
-        this.moveUp = s.readBoolean();
-        this.moveDown = s.readBoolean();
-
-        this.shootStart = s.readBoolean();
-        this.shootHold = s.readBoolean();
-
-        this.portrait = s.readBoolean();
-        this.touchMoveActive = s.readBoolean();
+        // The eight booleans after seq occupy one byte, least significant bit first.
+        const flags = s.readUint8();
+        this.moveLeft = !!(flags & 1);
+        this.moveRight = !!(flags & 2);
+        this.moveUp = !!(flags & 4);
+        this.moveDown = !!(flags & 8);
+        this.shootStart = !!(flags & 16);
+        this.shootHold = !!(flags & 32);
+        this.portrait = !!(flags & 64);
+        this.touchMoveActive = !!(flags & 128);
         if (this.touchMoveActive) {
-            this.touchMoveDir = s.readUnitVec(8);
+            s.readUnitVec(8, this.touchMoveDir);
             this.touchMoveLen = s.readUint8();
+        } else {
+            this.touchMoveDir.x = 1;
+            this.touchMoveDir.y = 0;
+            this.touchMoveLen = 255;
         }
-        this.toMouseDir = s.readUnitVec(10);
+        s.readUnitVec(10, this.toMouseDir);
         this.toMouseLen = s.readFloat(0, Constants.MouseMaxDist, 8);
 
-        this.inputs = s.readArray(4, () => {
-            return s.readUint8();
-        });
-
+        this.inputs.length = s.readBits(4);
+        for (let i = 0; i < this.inputs.length; i++) this.inputs[i] = s.readUint8();
         this.useItem = s.readGameType();
     }
 }

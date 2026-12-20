@@ -112,8 +112,10 @@ export class BitStream extends bb.BitStream {
         this.writeVec(vec, -1.0001, -1.0001, 1.0001, 1.0001, bitCount);
     }
 
-    readUnitVec(bitCount: number) {
-        return this.readVec(-1.0001, -1.0001, 1.0001, 1.0001, bitCount);
+    readUnitVec(bitCount: number, out: Vec2 = { x: 0, y: 0 }) {
+        out.x = this.readFloat(-1.0001, 1.0001, bitCount);
+        out.y = this.readFloat(-1.0001, 1.0001, bitCount);
+        return out;
     }
 
     writeVec32(vec: Vec2) {
