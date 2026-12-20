@@ -73,11 +73,6 @@ export class Grid<T extends GameObject = GameObject> {
         this.interest = new Interest(this, this.cells.length, this._stride, ID_LIMIT);
     }
 
-    /** ids in cell (x, y), in query order; x in [0, width], y in [0, height]. Don't mutate. */
-    cellIds(x: number, y: number): readonly number[] {
-        return this.cells[x * this._stride + y];
-    }
-
     private subsetCells(obj: T) {
         const type = obj.__type;
         if (type === ObjectType.Player) return this.playerCells;
@@ -320,35 +315,6 @@ export class Grid<T extends GameObject = GameObject> {
     intersectGameObject(obj: GameObject, out: T[] = []): T[] {
         const { min, max } = obj.__gridBounds;
         return this._collect(min.x, min.y, max.x, max.y, out);
-    }
-
-    intersectAABBSet(aabb: AABB): Set<T> {
-        const minX = this.cellX(aabb.min.x);
-        const minY = this.cellY(aabb.min.y);
-        const maxX = this.cellX(aabb.max.x);
-        const maxY = this.cellY(aabb.max.y);
-
-        const objects = new Set<T>();
-        const queryId = this._newQuery();
-        const stamp = this._queryStamp;
-        const idToObj = this.idToObj;
-        const cells = this.cells;
-        const stride = this._stride;
-
-        for (let x = minX; x <= maxX; x++) {
-            const row = x * stride;
-            for (let y = minY; y <= maxY; y++) {
-                const cell = cells[row + y];
-                for (let i = 0; i < cell.length; i++) {
-                    const id = cell[i];
-                    if (stamp[id] === queryId) continue;
-                    stamp[id] = queryId;
-                    objects.add(idToObj[id]!);
-                }
-            }
-        }
-
-        return objects;
     }
 
     /** @param out optional reused result array, cleared first */

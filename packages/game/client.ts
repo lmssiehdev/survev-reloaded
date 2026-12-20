@@ -15,6 +15,34 @@ import type { Game, JoinTokenData, SpectateTokenData } from "./game.ts";
 import type { Player } from "./objects/player.ts";
 import type { ClientSocket } from "./socket.ts";
 
+const incomingMessages: Partial<Record<number, new() => net.AbstractMsg>> = {
+    [net.MsgType.Join]: net.JoinMsg,
+    [net.MsgType.Input]: net.InputMsg,
+    [net.MsgType.Emote]: net.EmoteMsg,
+    [net.MsgType.DropItem]: net.DropItemMsg,
+    [net.MsgType.Spectate]: net.SpectateMsg,
+    [net.MsgType.PerkModeRoleSelect]: net.PerkModeRoleSelectMsg,
+    [net.MsgType.Edit]: net.EditMsg,
+};
+
+function decodeMessage(buff: ArrayBuffer, allowEdit: boolean) {
+    const packet = new net.MsgStream(buff);
+    const type = packet.deserializeMsgType();
+    const Message = incomingMessages[type];
+    if (!Message || (type === net.MsgType.Edit && !allowEdit)) return;
+
+    const stream = packet.stream;
+    if (type === net.MsgType.Join) {
+        // Older clients may have a different layout after the version field.
+        const start = stream.index;
+        if (stream.readUint32() !== GameConfig.protocolVersion) return "invalid_protocol";
+        stream.index = start;
+    }
+    const msg = new Message();
+    msg.deserialize(stream);
+    return msg;
+}
+
 export class ClientBarn {
     clients: Client[] = [];
 
@@ -61,31 +89,30 @@ export class ClientBarn {
         this.msgsToSend.stream.index = 0;
     }
 
-    addClientWithPlayer(socket: ClientSocket<Client>, joinData: JoinTokenData, joinMsg: net.JoinMsg) {
+    private addClientWithPlayer(socket: ClientSocket<Client>, joinData: JoinTokenData, joinMsg: net.JoinMsg) {
         if (this.game.options.rateLimitsEnabled) {
-            const count = this.clients.filter(
-                (c) => {
-                    return c.ip === socket.ip()
-                        || c.findGameIp == joinData.findGameIp
-                        || (joinData.userId !== null && c.userId === joinData.userId);
-                },
-            );
-            if (count.length >= 5) {
-                socket.close("rate_limited");
-                return;
+            const ip = socket.ip();
+            let matches = 0;
+            for (const client of this.clients) {
+                if (
+                    client.ip === ip || client.findGameIp === joinData.findGameIp
+                    || (joinData.userId !== null && client.userId === joinData.userId)
+                ) {
+                    if (++matches === 5) {
+                        socket.close("rate_limited");
+                        return;
+                    }
+                }
             }
         }
 
         const client = new Client(this.game, socket, joinData.userId, joinData.findGameIp);
         this.clients.push(client);
 
-        const player = this.game.playerBarn.addPlayer(client, joinMsg, joinData);
-        client.player = player;
-
-        return client;
+        client.player = this.game.playerBarn.addPlayer(client, joinMsg, joinData);
     }
 
-    addSpectatorClient(socket: ClientSocket<Client>, specData: SpectateTokenData) {
+    private addSpectatorClient(socket: ClientSocket<Client>, specData: SpectateTokenData) {
         const player = this.game.objectRegister.getById(specData.playerId);
 
         if (!player || player.__type !== ObjectType.Player || player.dead) {
@@ -99,99 +126,12 @@ export class ClientBarn {
         client.specAnon = specData.specAnon;
         client.noSpecCooldown = specData.noSpecCooldown;
         client.spectating = player;
-
-        return client;
-    }
-
-    deserializeMsg(buff: ArrayBuffer): {
-        type: net.MsgType;
-        msg: net.AbstractMsg | undefined;
-        error?: GameWsDisconnectReason;
-    } {
-        const msgStream = new net.MsgStream(buff);
-        const stream = msgStream.stream;
-
-        const type = msgStream.deserializeMsgType();
-
-        let msg:
-            | net.JoinMsg
-            | net.InputMsg
-            | net.EmoteMsg
-            | net.DropItemMsg
-            | net.SpectateMsg
-            | net.PerkModeRoleSelectMsg
-            | net.EditMsg
-            | undefined = undefined;
-
-        switch (type) {
-            case net.MsgType.Join: {
-                // read protocol version outside of JoinMsg
-                // reason: if theres a protocol change in JoinMsg it will fail to deserialize the entire msg
-                // and won't give the proper invalid-protocol error
-                // so we read it before deserializing the msg to avoid it throwing and giving the wrong error
-
-                const oldIdx = stream.index;
-                const protocol = stream.readUint32();
-
-                if (protocol !== GameConfig.protocolVersion) {
-                    return {
-                        type: net.MsgType.Join,
-                        msg: undefined,
-                        error: "invalid_protocol",
-                    };
-                }
-                stream.index = oldIdx;
-
-                msg = new net.JoinMsg();
-                msg.deserialize(stream);
-                break;
-            }
-            case net.MsgType.Input: {
-                msg = new net.InputMsg();
-                msg.deserialize(stream);
-                break;
-            }
-            case net.MsgType.Emote:
-                msg = new net.EmoteMsg();
-                msg.deserialize(stream);
-                break;
-            case net.MsgType.DropItem:
-                msg = new net.DropItemMsg();
-                msg.deserialize(stream);
-                break;
-            case net.MsgType.Spectate:
-                msg = new net.SpectateMsg();
-                msg.deserialize(stream);
-                break;
-            case net.MsgType.PerkModeRoleSelect:
-                msg = new net.PerkModeRoleSelectMsg();
-                msg.deserialize(stream);
-                break;
-            case net.MsgType.Edit:
-                if (!this.game.options.debug.allowEditMsg) break;
-                msg = new net.EditMsg();
-                msg.deserialize(stream);
-                break;
-        }
-
-        return {
-            type,
-            msg,
-        };
     }
 
     handleMsg(buff: ArrayBuffer, socket: ClientSocket<Client>) {
-        let client = socket.getUserData();
-
-        let msg: net.AbstractMsg | undefined = undefined;
-        let type = net.MsgType.None;
-        let error: GameWsDisconnectReason | undefined;
-
+        let msg: ReturnType<typeof decodeMessage>;
         try {
-            const deserialized = this.deserializeMsg(buff);
-            msg = deserialized.msg;
-            type = deserialized.type;
-            error = deserialized.error;
+            msg = decodeMessage(buff, this.game.options.debug.allowEditMsg);
         } catch (err) {
             this.game.logger.error("ws.deserialize_failed", {
                 err,
@@ -202,49 +142,38 @@ export class ClientBarn {
             return;
         }
 
-        if (error) {
-            this.game.logger.warn("ws.packet_error", { error });
-            socket.close(error);
-            return;
-        }
-
         if (!msg) return;
-
-        if (type === net.MsgType.Join && !client) {
-            const joinMsg = msg as net.JoinMsg;
-
-            const joinData = this.game.joinTokens.get(joinMsg.joinToken);
-            if (!joinData || joinData.expiresAt < Date.now()) {
-                this.game.logger.info("ws.join_token_invalid");
-                socket.close("invalid_token");
-                if (joinData) {
-                    this.game.joinTokens.delete(joinMsg.joinToken);
-                }
-                return;
-            }
-
-            if (joinData) {
-                if (joinData.type === "join") {
-                    client = this.game.clientBarn.addClientWithPlayer(socket, joinData.data, joinMsg);
-                    this.game.joinTokens.delete(joinMsg.joinToken);
-                } else {
-                    client = this.game.clientBarn.addSpectatorClient(socket, joinData.data);
-                }
-            }
-
+        if (msg === "invalid_protocol") {
+            this.game.logger.warn("ws.packet_error", { error: msg });
+            socket.close(msg);
             return;
         }
 
-        if (!client) {
+        const client = socket.getUserData();
+        if (client) {
+            if (!socket.closed()) client.handleMsg(msg);
+            return;
+        }
+        if (!(msg instanceof net.JoinMsg)) {
             this.game.logger.warn("ws.no_client_no_join");
             socket.close("invalid_packet");
             return;
         }
 
-        if (socket.closed()) {
+        const token = this.game.joinTokens.get(msg.joinToken);
+        if (!token || token.expiresAt < Date.now()) {
+            this.game.logger.info("ws.join_token_invalid");
+            socket.close("invalid_token");
+            this.game.joinTokens.delete(msg.joinToken);
             return;
         }
-        client.handleMsg(type, msg);
+
+        if (token.type === "join") {
+            this.addClientWithPlayer(socket, token.data, msg);
+            this.game.joinTokens.delete(msg.joinToken);
+        } else {
+            this.addSpectatorClient(socket, token.data);
+        }
     }
 
     handleSocketClose(socket: ClientSocket<Client>) {
@@ -683,44 +612,21 @@ export class Client {
         }
     }
 
-    handleMsg(type: net.MsgType, msg: net.Msg) {
-        const player = this.player;
-        switch (type) {
-            case net.MsgType.Input: {
-                const imsg = msg as net.InputMsg;
-                this.visibility.setPortrait(imsg.portrait);
-                this.ack = imsg.seq;
-
-                if (!player) break;
-                player.handleInput(imsg);
-                break;
-            }
-            case net.MsgType.Emote: {
-                if (!player) break;
-
-                player.emoteFromMsg(msg as net.EmoteMsg);
-                break;
-            }
-            case net.MsgType.DropItem: {
-                if (!player) break;
-
-                player.dropItem(msg as net.DropItemMsg);
-                break;
-            }
-            case net.MsgType.Spectate: {
-                this.handleSpectateMsg(msg as net.SpectateMsg);
-                break;
-            }
-            case net.MsgType.PerkModeRoleSelect: {
-                if (!player) break;
-                player.roleSelect((msg as net.PerkModeRoleSelectMsg).role);
-                break;
-            }
-            case net.MsgType.Edit: {
-                if (!player) break;
-                player.processEditMsg(msg as net.EditMsg);
-                break;
-            }
+    handleMsg(msg: net.AbstractMsg) {
+        if (msg instanceof net.InputMsg) {
+            this.visibility.setPortrait(msg.portrait);
+            this.ack = msg.seq;
+            this.player?.handleInput(msg);
+        } else if (msg instanceof net.SpectateMsg) {
+            this.handleSpectateMsg(msg);
+        } else if (msg instanceof net.EmoteMsg) {
+            this.player?.emoteFromMsg(msg);
+        } else if (msg instanceof net.DropItemMsg) {
+            this.player?.dropItem(msg);
+        } else if (msg instanceof net.PerkModeRoleSelectMsg) {
+            this.player?.roleSelect(msg.role);
+        } else if (msg instanceof net.EditMsg) {
+            this.player?.processEditMsg(msg);
         }
     }
 

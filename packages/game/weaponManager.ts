@@ -630,20 +630,6 @@ export class WeaponManager {
         this.setWeapon(weapIdx, "", 0);
     }
 
-    replaceGun(idx: number, type: string): void {
-        const oldDef = GameObjectDefs.typeToDefSafe(this.weapons[idx].type) as GunDef | undefined;
-        let ammo = 0;
-
-        if (oldDef) {
-            ammo = oldDef.dualWieldType === type ? this.weapons[idx].ammo : 0;
-            if (oldDef.dualWieldType !== type) {
-                this._dropGun(idx);
-            }
-        }
-
-        this.setWeapon(idx, type, ammo);
-    }
-
     dropMelee(): void {
         const slot = WeaponSlot.Melee;
         if (this.weapons[slot].type != "fists") {
