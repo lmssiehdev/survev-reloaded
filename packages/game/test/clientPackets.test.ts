@@ -1,5 +1,7 @@
 import { GameConfig, TeamMode } from "@survev/shared/gameConfig.ts";
+import { MotionHistory } from "@survev/shared/net/motion.ts";
 import * as net from "@survev/shared/net/net.ts";
+import { ObjectType } from "@survev/shared/net/objectSerializeFns.ts";
 import type { GameWsDisconnectReason } from "@survev/shared/types/api.ts";
 import { expect, test } from "bun:test";
 import type { Client } from "../client.ts";
@@ -157,4 +159,48 @@ test("legacy and compact clients share a game and keep their ack cadence", () =>
     game.netSync();
     expect([...clients[0].msgStream.getBuffer()]).toEqual([net.MsgType.Update, 0, 0, 0, 0, 0, 42]);
     expect([...clients[1].msgStream.getBuffer()]).toEqual([net.MsgType.CompactUpdate, 0, 42]);
+});
+
+test("compact updates send cabin occupancy transitions, door changes and ceiling damage separately", () => {
+    const game = createGame(TeamMode.Solo, "test_normal");
+    const cabin = game.map.genBuilding("cabin_01", { x: 64, y: 64 }, 0, 0);
+    const door = cabin.childObjects.find(o => o.__type === ObjectType.Obstacle && o.isDoor);
+    const stove = cabin.childObjects.find(o => o.type === "stove_01");
+    if (door?.__type !== ObjectType.Obstacle || stove?.__type !== ObjectType.Obstacle) {
+        throw new Error("Missing cabin fixtures");
+    }
+    game.addJoinTokens([{ joinToken: "cabin", userId: null, ip: "" }], true);
+    const socket = new TestSocket();
+    game.clientBarn.handleMsg(join("cabin", true), socket);
+    const client = socket.getUserData()!;
+    const player = client.player!;
+    player.pos.x = 64;
+    player.pos.y = 84;
+    game.grid.updateObject(player);
+    game.netSync();
+    const history = new MotionHistory();
+    function sync(y: number) {
+        player.pos.y = y;
+        game.grid.updateObject(player);
+        cabin.update(0.01);
+        game.netSync();
+        const packet = new net.MsgStream(client.msgStream.getBuffer());
+        expect(packet.deserializeMsgType()).toBe(net.MsgType.CompactUpdate);
+        const msg = new net.UpdateMsg(history);
+        msg.deserialize(packet.stream);
+        expect(msg.fullObjects.some(o => o.__id === cabin.__id)).toBeFalse();
+        return {
+            cabin: msg.partObjects.find(o => o.__id === cabin.__id),
+            door: msg.fullObjects.find(o => o.__id === door!.__id),
+        };
+    }
+    expect(sync(64).cabin).toMatchObject({ occupied: true });
+    expect(sync(64).cabin).toBeUndefined();
+    expect(sync(84).cabin).toMatchObject({ occupied: false });
+    door.interact(player);
+    expect(sync(84).door).toMatchObject({ isDoor: true });
+    expect(sync(64).cabin).toMatchObject({ occupied: true });
+    cabin.obstacleDestroyed(stove);
+    expect(sync(64).cabin).toMatchObject({ occupied: false, ceilingDamaged: true });
+    expect(sync(64).cabin).toBeUndefined();
 });

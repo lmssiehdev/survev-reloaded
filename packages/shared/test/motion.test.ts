@@ -93,3 +93,22 @@ test("a full object invalidates the previous partial and missing baselines fail 
     s.index = 0;
     expect(() => new MotionHistory().read(s, s.readUint8())).toThrow("Invalid motion delta");
 });
+
+test("a truncated movement and aim record cannot advance history", () => {
+    const sender = new MotionHistory();
+    const receiver = new MotionHistory();
+    const s = new BitStream(new ArrayBuffer(16));
+    sender.write(s, partial(17, 200, 300, 123));
+    s.byteIndex = 3;
+    receiver.remember(s, ObjectType.Player, 17);
+    s.index = 0;
+    sender.write(s, partial(17, 150, 360, 456));
+    expect(s.byteIndex).toBe(6);
+    for (let n = 1; n < 6; n++) {
+        const short = new BitStream(s.view.view.slice(0, n).buffer);
+        expect(() => receiver.read(short, short.readUint8())).toThrow();
+    }
+    s.index = 0;
+    const result = receiver.read(s, s.readUint8());
+    expect(result.pos).toEqual({ x: 150 / 65535 * 1024, y: 360 / 65535 * 1024 });
+});

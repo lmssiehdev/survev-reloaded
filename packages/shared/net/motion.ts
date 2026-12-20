@@ -90,13 +90,20 @@ export class MotionHistory {
 
     read(s: BitStream, tag: number) {
         const kind = tag >> 5;
-        const id = ((tag & 31) << 8) | s.readUint8();
+        // A compact record is byte-aligned. Check the entire record before changing history.
+        const start = s.byteIndex;
+        const end = start + (kind === Motion.MoveAim ? 5 : 3);
+        if (end * 8 > s.length) throw new RangeError("Truncated motion delta");
+        const bytes = s.view.view;
+        const id = ((tag & 31) << 8) | bytes[start];
         const prev = this.samples.get(id);
         if (!prev || kind > Motion.Body) throw new Error("Invalid motion delta");
         if (kind !== Motion.Aim) {
-            prev.x += s.readInt8();
-            prev.y += s.readInt8();
+            // Sign-extend both one-byte offsets.
+            prev.x += bytes[start + 1] << 24 >> 24;
+            prev.y += bytes[start + 2] << 24 >> 24;
         }
+        s.byteIndex = end;
         // Match readMapPos(16) and readUnitVec(8), keeping history in integer units.
         const pos = {
             x: prev.x / 65535 * Constants.MaxPosition,
@@ -104,7 +111,7 @@ export class MotionHistory {
         };
         if (kind === Motion.Loot) return { __type: ObjectType.Loot, __id: id, pos };
         if (kind === Motion.Body) return { __type: ObjectType.DeadBody, __id: id, pos };
-        if (kind !== Motion.Move) prev.aim = s.readUint16();
+        if (kind !== Motion.Move) prev.aim = bytes[end - 2] | bytes[end - 1] << 8;
         const dir = {
             x: (prev.aim & 255) / 255 * 2.0002 - 1.0001,
             y: (prev.aim >> 8) / 255 * 2.0002 - 1.0001,

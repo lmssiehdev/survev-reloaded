@@ -70,6 +70,17 @@ export class BitView {
             );
         }
 
+        // Common protocol fields fit in at most three bytes, even when unaligned.
+        if (bits > 0 && bits <= 16) {
+            const byte = offset >> 3;
+            const shift = offset & 7;
+            let word = this._view[byte];
+            if (shift + bits > 8) word |= this._view[byte + 1] << 8;
+            if (shift + bits > 16) word |= this._view[byte + 2] << 16;
+            const value = (word >>> shift) & ((1 << bits) - 1);
+            return signed ? (value << (32 - bits)) >> (32 - bits) : value;
+        }
+
         let value = 0;
         for (let i = 0; i < bits;) {
             const remaining = bits - i;

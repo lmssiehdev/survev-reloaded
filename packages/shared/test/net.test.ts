@@ -270,3 +270,26 @@ test("byte and word writes preserve adjacent bits on both aligned and unaligned 
     expect(() => short.writeUint16(1)).toThrow();
     expect(short.index).toBe(0);
 });
+
+test("short signed and unsigned reads match individual bits at every alignment", () => {
+    const bytes = new Uint8Array([0, 0x93, 0xe7, 0x51, 0]);
+    const stream = new net.BitStream(bytes.buffer, 1, 3);
+    for (let offset = 0; offset < 8; offset++) {
+        for (let width = 1; width <= 16; width++) {
+            let expected = 0;
+            for (let bit = 0; bit < width; bit++) {
+                const i = bit + offset;
+                expected |= ((bytes[1 + (i >> 3)] >> (i & 7)) & 1) << bit;
+            }
+            stream.index = offset;
+            expect(stream.readBits(width)).toBe(expected);
+            stream.index = offset;
+            const sign = 2 ** (width - 1);
+            expect(stream.readBits(width, true)).toBe(expected >= sign ? expected - 2 * sign : expected);
+            expect(stream.index).toBe(offset + width);
+        }
+    }
+    stream.index = 9;
+    expect(() => stream.readBits(16)).toThrow();
+    expect(stream.index).toBe(9);
+});
