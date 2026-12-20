@@ -609,6 +609,7 @@ export class Player extends BaseGameObject {
 
     private readonly movementQuery = new CircleQuery();
     private readonly nearbyObstacles: Obstacle[] = [];
+    private readonly clearance = collider.createAabb(v2.create(0), v2.create(0));
     private readonly nearbyRegions: GameObject[] = [];
 
     posOld = v2.create(0, 0);
@@ -1991,24 +1992,8 @@ export class Player extends BaseGameObject {
         const radius = GameConfig.player.maxVisualRadius * this.scale + this.speed * dt;
         const objs = this.nearbyRegions;
         const obstacles = this.nearbyObstacles;
-        const candidates = SCRATCH_MOVE_NEARBY;
-        // Only cache membership and object kinds. Collision flags, layers, geometry and
-        // door state can change without anything crossing a cell boundary.
-        if (this.game.grid.refreshCircle(this.pos, radius, this.movementQuery, candidates)) {
-            obstacles.length = 0;
-            objs.length = 0;
-            for (let i = 0; i < candidates.length; i++) {
-                const obj = candidates[i];
-                if (obj.__type === ObjectType.Obstacle) {
-                    obstacles.push(obj);
-                    if (obj.isDoor) objs.push(obj);
-                } else if (
-                    obj.__type === ObjectType.Building || obj.__type === ObjectType.Structure
-                    || obj.__type === ObjectType.Smoke
-                ) {
-                    objs.push(obj);
-                }
-            }
+        if (this.game.grid.refreshCircle(this.pos, radius, this.movementQuery, SCRATCH_MOVE_NEARBY)) {
+            this.refreshMovementCandidates(SCRATCH_MOVE_NEARBY);
         }
 
         // The movement vector has length at most one. A circle expanded by the full
@@ -2017,9 +2002,12 @@ export class Player extends BaseGameObject {
         const colliding = SCRATCH_MOVE_COLLIDING;
         const rad = this.rad;
         const reach = rad + this.speed * dt + 0.001;
+        const { min, max } = this.clearance;
+        const clear = this.pos.x - reach > min.x && this.pos.x + reach < max.x
+            && this.pos.y - reach > min.y && this.pos.y + reach < max.y;
         let mayCollide = steps === 1; // a single step is cheaper to check directly
-
-        for (let j = 0; j < obstacles.length && !this.debug.noClip; j++) {
+        const obstacleCount = clear || this.debug.noClip ? 0 : obstacles.length;
+        for (let j = 0; j < obstacleCount; j++) {
             const obj = obstacles[j];
             if (!obj.collidable) continue;
             if (obj.dead) continue;
@@ -2045,7 +2033,7 @@ export class Player extends BaseGameObject {
                 }
             }
         }
-        colliding.length = 0;
+        if (colliding.length) colliding.length = 0;
 
         /* STRIP_FROM_PROD_SERVER:START */
         SCRATCH_MOVE_IN_USE = false;
@@ -2397,6 +2385,53 @@ export class Player extends BaseGameObject {
         if (this.shotSlowdownTimer <= 0) {
             this.shotSlowdownTimer = 0;
         }
+    }
+
+    // A movement query covers the same ordered candidates until its cells or their
+    // contents change. Grid also invalidates it when a collider changes in place.
+    private refreshMovementCandidates(candidates: GameObject[]) {
+        const obstacles = this.nearbyObstacles;
+        const objs = this.nearbyRegions;
+        const { min, max } = this.clearance;
+        min.x = min.y = -Infinity;
+        max.x = max.y = Infinity;
+        obstacles.length = 0;
+        objs.length = 0;
+        for (let i = 0; i < candidates.length; i++) {
+            const obj = candidates[i];
+            if (obj.__type === ObjectType.Obstacle) {
+                obstacles.push(obj);
+                this.limitClearance(obj.collider);
+                if (obj.isDoor) objs.push(obj);
+            } else if (
+                obj.__type === ObjectType.Building || obj.__type === ObjectType.Structure
+                || obj.__type === ObjectType.Smoke
+            ) {
+                objs.push(obj);
+            }
+        }
+    }
+
+    // Separate the player from the obstacle's bounding box along the axis with
+    // the largest gap. A sweep strictly inside all these limits cannot hit any
+    // candidate, even if its layer or collision flags change between ticks.
+    private limitClearance(col: Collider) {
+        const { x, y } = this.pos;
+        const { min, max } = this.clearance;
+        const circle = col.type === collider.Type.Circle;
+        const minX = circle ? col.pos.x - col.rad : col.min.x;
+        const maxX = circle ? col.pos.x + col.rad : col.max.x;
+        const minY = circle ? col.pos.y - col.rad : col.min.y;
+        const maxY = circle ? col.pos.y + col.rad : col.max.y;
+        const left = x - maxX;
+        const right = minX - x;
+        const below = y - maxY;
+        const above = minY - y;
+        const gap = Math.max(left, right, below, above);
+        if (gap === left) min.x = Math.max(min.x, maxX);
+        else if (gap === right) max.x = Math.min(max.x, minX);
+        else if (gap === below) min.y = Math.max(min.y, maxY);
+        else max.y = Math.min(max.y, minY);
     }
 
     moveObjUpdate(occupiedBuilding?: Building): void {

@@ -16,7 +16,7 @@ interface GameObject {
     pos: Vec2;
 }
 
-/** One caller's previous circle query. Only cell membership is cached. */
+/** Cell coverage and last observed grid revision for one caller's circle query. */
 export class CircleQuery {
     minX = -1;
     minY = -1;
@@ -135,6 +135,14 @@ export class Grid<T extends GameObject = GameObject> {
             objBounds.min.x === minX && objBounds.min.y === minY && objBounds.max.x === maxX
             && objBounds.max.y === maxY
         ) {
+            // An obstacle can move, rotate or change size inside its current cells.
+            if (obj.__onGrid && obj.__type === ObjectType.Obstacle) {
+                for (let x = minX; x <= maxX; x++) {
+                    for (let y = minY; y <= maxY; y++) {
+                        this.changedAt[x * this._stride + y] = ++this.revision;
+                    }
+                }
+            }
             return;
         }
 
@@ -252,7 +260,7 @@ export class Grid<T extends GameObject = GameObject> {
         return out;
     }
 
-    /** Write candidates to out only when the covered cells or their membership changed. */
+    /** Refresh candidates if the covered cells, their membership or obstacle geometry changed. */
     refreshCircle(pos: Vec2, rad: number, cache: CircleQuery, out: T[]): boolean {
         const minX = this.cellX(pos.x - rad);
         const minY = this.cellY(pos.y - rad);

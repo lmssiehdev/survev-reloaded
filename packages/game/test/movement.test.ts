@@ -19,7 +19,54 @@ for (const type of ["stone_01", "crate_01"]) {
 
         expect(player.pos.x).toBeCloseTo(edge - player.rad - 0.001, 6);
     });
+
+    test(`movement detects a ${type} changing size without crossing a cell boundary`, () => {
+        const game = createGame(TeamMode.Solo, "test_normal");
+        const player = game.playerBarn.addTestPlayer({ pos: v2.create(72, 72) });
+        const obstacle = game.map.genObstacle(type, v2.create(74.5, 72), 0, 0, 1);
+        obstacle.scale = obstacle.minScale;
+        obstacle.updateCollider();
+        const cells = structuredClone(obstacle.__gridBounds);
+        player.update(0.01);
+        expect(player.pos.x).toBe(72);
+
+        obstacle.regrow();
+        expect(obstacle.__gridBounds).toEqual(cells);
+        player.update(0.01);
+        const edge = collider.toAabb(obstacle.collider).min.x;
+        expect(player.pos.x).toBeCloseTo(edge - player.rad - 0.001, 6);
+    });
+
+    test(`movement reaches a ${type} after several ticks in the same cell`, () => {
+        const game = createGame(TeamMode.Solo, "test_normal");
+        const player = game.playerBarn.addTestPlayer({ pos: v2.create(72, 72) });
+        const obstacle = game.map.genObstacle(type, v2.create(72, 68), 0, 0, 1);
+        const edge = collider.toAabb(obstacle.collider).max.y;
+        player.moveDown = true;
+
+        for (let i = 0; i < 20; i++) player.update(0.01);
+
+        expect(player.pos.y).toBeCloseTo(edge + player.rad + 0.001, 6);
+    });
 }
+
+test("cached clearance accounts for obstacles that become collidable without moving", () => {
+    const game = createGame(TeamMode.Solo, "test_normal");
+    const player = game.playerBarn.addTestPlayer({ pos: v2.create(72, 72) });
+    const rock = game.map.genObstacle("stone_01", v2.create(70, 72), 1, 0, 1);
+    rock.collidable = false;
+    player.update(0.01);
+    expect(player.pos.x).toBe(72);
+
+    rock.collidable = true;
+    player.update(0.01);
+    expect(player.pos.x).toBe(72);
+
+    rock.layer = 0;
+    player.update(0.01);
+    const edge = collider.toAabb(rock.collider).max.x;
+    expect(player.pos.x).toBeCloseTo(edge + player.rad + 0.001, 6);
+});
 
 test("a collision can push a player into an obstacle outside the initial movement", () => {
     const game = createGame(TeamMode.Solo, "test_normal");
